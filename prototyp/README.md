@@ -9,7 +9,7 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 | Bereich | Adresse | Inhalt |
 | --- | --- | --- |
 | Ausgabe (Discover) | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Bereits geöffnete Werke tragen ein dezentes «Angesehen». Am Ende: «Das war die heutige Ausgabe.» |
-| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators und «Merken». Hochformat in begrenzter Höhe. Nach dem Video: nur «Merken» und «Zurück», kein nächstes Video. |
+| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators und «Merken». Hochformat in begrenzter Höhe. Die Tab-Leiste bleibt sichtbar; der Pfeil oben und der Tab führen zurück in den Bereich, aus dem das Werk geöffnet wurde. Nach dem Video: nur «Ende.» und «Merken», kein nächstes Video. |
 | Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): die gefolgten Creators, ihre neuen Werke (letzte 30 Tage) und das Gemerkte, in denselben grossen Karten wie die Ausgabe. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
 | Personen | Kreis oben rechts | Öffnet ein Blatt mit fünf Beispielpersonen, «Einen Tag weiter» und dem Weg zu allen Werkzeugen. Jede Person bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
@@ -209,5 +209,5 @@ Wegen der Lizenzen gilt für die Demo-Teaser: Namensnennung wie in `katalog.json
 - **Tagesseed offen:** Ohne Server kann der Seed nicht geheim sein. Er wird aus dem Datum abgeleitet (`social-tv-prototyp|JJJJ-MM-TT`); die Transparenz-Seite sagt das. Im echten Betrieb bleibt er bis Tagesende geheim, vorab wird nur der Hash veröffentlicht.
 - **Ausspielungen statisch:** Es gibt keine gemeinsamen Zähler über alle Personen. Die Werte im Katalog sind simuliert und ändern sich nicht.
 - **«Gesehen» vereinfacht:** Die ganze Ausgabe eines Tages zählt als gesehen, auch Teaser, zu denen nicht gescrollt wurde.
-- **Videoende:** Vimeo und PeerTube melden das Ende über ihre Player-Schnittstelle. Klappt das bei einem Server nicht, bleiben «Merken» und «Zurück» unter dem Player erreichbar.
+- **Videoende:** Vimeo und PeerTube melden das Ende über ihre Player-Schnittstelle. Klappt das bei einem Server nicht, bleiben «Merken» unter dem Player und die Navigation erreichbar.
 - **Kategorien und Zufalls-Pool:** Findet die Engine in den Pools mit Kategoriefilter keinen Creator mehr, weicht sie auf den Zufalls-Pool aus, der Kategorien ignoriert. Bei kleinem Katalog füllt sich die Ausgabe von Personen mit Kategoriefilter (z. B. Marco) deshalb mit Werken anderer Kategorien. Sprachfilter gelten dagegen immer. Das ist heutiges Engine-Verhalten und eine Frage für die Interviews.
