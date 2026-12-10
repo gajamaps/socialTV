@@ -183,7 +183,7 @@ Der Creator setzt 3 bis 4 Schwerpunkte, eine für alle gleiche KI wählt daraus 
 | Merkmal | Regel |
 | --- | --- |
 | Länge | 8 Sekunden, fest; kürzere Beiträge werden ganz gezeigt |
-| Bildformat | Quer- und Hochformat erlaubt. Jeder Teaser sitzt ohne Zuschnitt in derselben Kachel (z. B. 4:5) auf neutralem Hintergrund, damit kein Format grösser wirkt |
+| Bildformat | Quer- und Hochformat erlaubt. Jeder Teaser sitzt ohne Zuschnitt in derselben 16:9-Kachel auf neutralem Hintergrund, damit kein Format grösser wirkt |
 | Ton | Lautheit normalisiert; im Raster stumm, mit Untertiteln |
 | Untertitel | Automatisch erzeugt, einheitliche Schrift und Position |
 | Übergänge | Einheitliches Ein- und Ausblenden, keine Effekte |
