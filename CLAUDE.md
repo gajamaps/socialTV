@@ -53,10 +53,18 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 - Tests mit `node:test`. Jede Regel der Verteil-Engine hat einen Test.
 - Die Verteil-Engine erhält nie Engagement-Daten. Neue Felder am Typ `Beitrag` nur nach bewusster Entscheidung und mit Begründung im Konzept.
 - Determinismus: gleiche Eingaben ergeben immer dieselbe Ausgabe. Kein `Math.random()` in der Engine, nur `Zufallsstrom`.
+- Die Engine (`engine/src`) importiert keine Node-Module, damit sie auch im Browser läuft (Prototyp, «Selbst nachrechnen»).
+- Prototyp (`prototyp/`): einfaches HTML, CSS und TypeScript ohne Framework; `werkzeuge/bauen.ts` entfernt die Typen mit Node-Bordmitteln. Keine Laufzeit-Abhängigkeiten.
+
+## Stand
+
+- Verteil-Engine mit Tests und Simulation, läuft in Node und im Browser.
+- Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Discover, Watch, Beispielpersonen, Transparenz, Interview-Werkzeuge (F7, F18). Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
 
 ## Nächste Schritte
 
-1. Entscheidung zur Wochengrenze pro Creator.
-2. Teaser-Pipeline (ffmpeg): Ausschnitt, Normalisierung, Untertitel, Fingerabdruck.
-3. Quellen-Adapter Vimeo und PeerTube.
-4. Datenmodell und Web-App (Discover, Watch, Studio).
+1. Interviews mit dem Prototyp; danach F7, F18 und F6 entscheiden.
+2. Prüfen, ob der Zufalls-Pool bei Kategoriefiltern als Ausweichpool dienen soll (er füllt Ausgaben mit fremden Kategorien auf, siehe `prototyp/README.md`).
+3. Teaser-Pipeline vervollständigen: Untertitel, Fingerabdruck, Flackerprüfung.
+4. Quellen-Adapter Vimeo und PeerTube.
+5. Datenmodell und Web-App (Discover, Watch, Studio).
