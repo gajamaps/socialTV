@@ -7,6 +7,12 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 - **Initiant und Maintainer:** besitzt Repository und Zugänge, gibt Versionen frei, bringt Fehlermeldungen und Wünsche ein.
 - **Claude:** Entwicklung (Architektur, Code, Tests, Dokumentation). Arbeitet nur in Sitzungen, nicht dauerhaft im Hintergrund.
 
+## Arbeitsweise
+
+- **Plan vor Umsetzung:** Bei jeder neuen Aufgabe zuerst einen Plan vorlegen und offene Produktentscheidungen als Fragen stellen. Keine Dateien ändern, bevor der Maintainer den Plan freigibt. Kleine Korrekturen innerhalb einer freigegebenen Aufgabe brauchen keine neue Freigabe.
+- **Produktentscheidungen trifft der Maintainer:** Wo das Konzept etwas offenlässt, nachfragen statt selbst entscheiden.
+- **Jede Änderung als Pull Request,** nie direkt auf `main`.
+
 ## Unverhandelbare Grundprinzipien
 
 1. Keine erfolgs- oder inhaltsabhängige Verteilung. Der Verteilalgorithmus ist öffentlich, regelbasiert und prüfbar.
