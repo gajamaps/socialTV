@@ -4,9 +4,10 @@
  *
  *   node prototyp/werkzeuge/bauen.ts [zielordner]     Standard: prototyp/_site
  *
- * Was passiert: Ab app/main.ts werden alle importierten TypeScript-Dateien gesammelt, auch die
- * der Verteil-Engine. Node entfernt die Typangaben (eingebaut, ohne zusätzliche Pakete); die
- * Importe zeigen danach auf .js-Dateien. Dazu kommen index.html, Stil, Katalog und Teaser.
+ * Was passiert: Ab app/main.ts (und dem Service Worker sw.ts) werden alle importierten
+ * TypeScript-Dateien gesammelt, auch die der Verteil-Engine. Node entfernt die Typangaben (eingebaut,
+ * ohne zusätzliche Pakete); die Importe zeigen danach auf .js-Dateien. Dazu kommen index.html, Stil,
+ * Manifest, Icons, Schriften, Katalog und Teaser.
  * Es wird nichts gebündelt oder verkleinert: Der ausgelieferte Code ist lesbar und prüfbar.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -42,7 +43,7 @@ export function bauen(ziel = join(PROTOTYP, "_site")): { dateien: string[] } {
   const dateien: string[] = [];
 
   // 1. TypeScript: alle relativen Importe ab main.ts verfolgen
-  const offen = [join(PROTOTYP, "app/main.ts")];
+  const offen = [join(PROTOTYP, "app/main.ts"), join(PROTOTYP, "sw.ts")];
   const erledigt = new Set<string>();
   while (offen.length) {
     const datei = offen.pop()!;
@@ -75,6 +76,9 @@ export function bauen(ziel = join(PROTOTYP, "_site")): { dateien: string[] } {
   kopieren("index.html");
   kopieren("app/stil.css");
   kopieren("katalog.json");
+  kopieren("manifest.webmanifest");
+  for (const f of readdirSync(join(PROTOTYP, "icons"))) if (/\.png$/i.test(f)) kopieren(`icons/${f}`);
+  for (const f of readdirSync(join(PROTOTYP, "schrift"))) if (/\.(woff2|txt)$/i.test(f)) kopieren(`schrift/${f}`);
   const teaserOrdner = join(PROTOTYP, "teaser");
   for (const f of readdirSync(teaserOrdner)) if (/\.(mp4|webm|jpg)$/i.test(f)) kopieren(`teaser/${f}`);
 

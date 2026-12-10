@@ -30,7 +30,7 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 | F1 | Fairness-Einheit ist der Creator, nicht der Beitrag |
 | F2 | Video, Quer- und Hochformat; Teaser in einheitlicher Kachel ohne Zuschnitt |
 | F3 | Nur explizite Nutzerfilter (Sprache, Kategorien, Region), nie verhaltensbasierte Profile |
-| F4 | Privates Folgen von Creators und Channels erlaubt, ohne sichtbare Zahlen |
+| F4 | Privates Folgen von Creators und Channels erlaubt, ohne sichtbare Zahlen; neue Werke erscheinen in der Bibliothek, nicht in der Ausgabe |
 | F8 | Discover ist eine endliche Tagesausgabe |
 | F15 | Zugangslayer: Werke bleiben bei Vimeo oder PeerTube; YouTube im MVP nicht zugelassen |
 | F17 | Startbildschirm ist die faire Tagesausgabe; Channels haben einen eigenen Bereich |
@@ -59,7 +59,7 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 ## Stand
 
 - Verteil-Engine mit Tests und Simulation, läuft in Node und im Browser.
-- Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Discover, Watch, Beispielpersonen, Transparenz, Interview-Werkzeuge (F7, F18). Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
+- Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Ausgabe (Discover), Watch, Bibliothek mit privatem Folgen (F4) und Gemerktem, Beispielpersonen im Blatt, Transparenz, Interview-Werkzeuge (F7, F18). Gestaltungssystem mit Dunkelmodus, selbst gehosteten Schriften (Newsreader, Inter), Tab-Leiste, Übergängen und installierbarer PWA. Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
 
 ## Nächste Schritte
 

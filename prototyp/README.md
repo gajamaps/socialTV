@@ -8,11 +8,11 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 
 | Bereich | Adresse | Inhalt |
 | --- | --- | --- |
-| Discover | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Am Ende: «Das war die heutige Ausgabe.» |
-| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …». Nach dem Video: nur «Merken» und «Zurück», kein nächstes Video. |
-| Personen | oben | Fünf Beispielpersonen mit unterschiedlichen Filtern. Jede bekommt eine andere faire Ausgabe. |
+| Ausgabe (Discover) | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Bereits geöffnete Werke tragen ein dezentes «Angesehen». Am Ende: «Das war die heutige Ausgabe.» |
+| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators und «Merken». Hochformat in begrenzter Höhe. Nach dem Video: nur «Merken» und «Zurück», kein nächstes Video. |
+| Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): neue Werke (letzte 30 Tage) von Creators, denen sie folgt, die Liste der gefolgten Creators und das Gemerkte. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
+| Personen | Kreis oben rechts | Öffnet ein Blatt mit fünf Beispielpersonen, «Einen Tag weiter» und dem Weg zu allen Werkzeugen. Jede Person bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
-| Gemerkt | `#/gemerkt` | Gemerkte Werke der gewählten Person. |
 | Werkzeuge | `#/werkzeuge` | Nur für Interviews: Tag vorspulen, Verlauf löschen, Schalter für F7, Kachelformat und F18, Wochenvergleich der Wochengrenze. |
 
 ### Beispielpersonen
@@ -39,7 +39,15 @@ Die Personen stehen in `app/personen.ts`. Eine Region als Filter gibt es noch ni
 - **Kachelformat (Vergleichsschalter):** «16:9 ohne Zuschnitt» ist der Standard. Querformat füllt die Kachel, Hochformat steht schmal in der Mitte auf neutralem Grund (F2). «4:5 mit Zuschnitt» zeigt zum Vergleich, wie das Raster mit hochformatigen Kacheln aussähe: Die Vorschau wird dann zugeschnitten, beim Querformat fehlen die Ränder links und rechts. So lässt sich im Gespräch fragen, was stärker stört.
 - **F18, Wochengrenze pro Creator:** standardmässig aus. Wahlweise höchstens 2 oder 1 Teaser pro Creator, Person und Woche. Darunter zeigt eine Tabelle, wie oft jeder Creator in 7 Tagen erscheint: ohne Grenze, mit 2 und mit 1. Die Simulation verändert den echten Verlauf nicht.
 
-Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verlauf, Gemerktes, Schalter.
+Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verlauf, Gemerktes, Gefolgte, Angesehenes, Schalter. «Verlauf löschen» behält Gemerktes und Gefolgte.
+
+### Bedienung und Gestaltung
+
+- **App-Gefühl:** Tab-Leiste unten auf dem Handy (Ausgabe, Bibliothek, Transparenz), Menü oben am Computer. Die Kachel geht beim Öffnen fliessend in den Player über (View Transitions), «Zurück» kehrt an dieselbe Stelle im Raster zurück. Rückmeldungen erscheinen kurz unten, mit «Rückgängig».
+- **Dunkelmodus** folgt der Einstellung des Geräts, auch im Player.
+- **Schriften:** Newsreader für Überschriften, Inter für Text, beide selbst gehostet unter `schrift/` (SIL Open Font License, Lizenztexte liegen bei). Es werden keine fremden Server angefragt.
+- **Installierbar (PWA):** Manifest, Symbole und ein kleiner Service Worker (`sw.ts`). Die Seite selbst kommt immer frisch vom Netz; Schriften und Bilder werden zwischengespeichert, Videos nie.
+- **Bewegung reduzieren** schaltet alle Übergänge ab.
 
 ## Technik und warum
 
@@ -63,6 +71,9 @@ Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verl
 | `app/player.ts` | Einbettung von Vimeo und PeerTube, Erkennen des Videoendes |
 | `app/personen.ts` | Beispielpersonen |
 | `app/speicher.ts` | Speicher auf dem Gerät |
+| `app/bibliothek.ts` | Neu von gefolgten Creators, Folgen und Merken umschalten |
+| `sw.ts`, `manifest.webmanifest`, `icons/` | Installierbare App (PWA) |
+| `schrift/` | Selbst gehostete Schriften mit Lizenz |
 | `app/stil.css` | Gestaltung |
 | `werkzeuge/bauen.ts` | Baut die statische Website nach `_site/` |
 | `werkzeuge/vorschau.ts` | Baut und startet einen lokalen Server, auch fürs Handy im WLAN |

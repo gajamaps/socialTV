@@ -7,7 +7,8 @@ import { STANDARD_KONFIGURATION } from "../../engine/src/index.ts";
 import { alsBeitrag, datumAufloesen, kennung, kennungAusLink, standbildVon, werkeAufbereiten } from "../app/katalog.ts";
 import type { Katalog, KatalogWerk } from "../app/katalog.ts";
 import { PERSONEN, personFinden } from "../app/personen.ts";
-import { laden } from "../app/speicher.ts";
+import { laden, zuruecksetzen } from "../app/speicher.ts";
+import { neuVonGefolgten, umschalten } from "../app/bibliothek.ts";
 import { einbettungsAdresse, endeBeobachten } from "../app/player.ts";
 import { anfrageBauen, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "../app/ziehung.ts";
 import type { Verlauf } from "../app/ziehung.ts";
@@ -137,6 +138,19 @@ describe("Speicher", () => {
       const z = laden();
       assert.equal(z.teaserModus, "zeigen");
       assert.equal(z.kachelformat, "16:9");
+      assert.deepEqual(z.gefolgt, {});
+      assert.deepEqual(z.angesehen, {});
+    });
+  });
+
+  it("«Verlauf löschen» behält Gemerktes und Gefolgtes, vergisst aber Verlauf und «Angesehen»", () => {
+    mitSpeicher({}, () => {
+      const z = { ...laden(), gemerkt: { lena: ["a"] }, gefolgt: { lena: ["x"] }, angesehen: { lena: ["a"] }, verlauf: { lena: { "2026-12-09": ["a"] } } };
+      const neu = zuruecksetzen(z);
+      assert.deepEqual(neu.gemerkt, { lena: ["a"] });
+      assert.deepEqual(neu.gefolgt, { lena: ["x"] });
+      assert.deepEqual(neu.angesehen, {});
+      assert.deepEqual(neu.verlauf, {});
     });
   });
 
@@ -148,6 +162,35 @@ describe("Speicher", () => {
       assert.deepEqual(z.gemerkt, { marco: ["a"] });
       assert.equal(z.teaserModus, "zeigen");
     });
+  });
+});
+
+describe("Bibliothek (F4)", () => {
+  const k = testkatalog([
+    werk({ titel: "Alt", creator: "Anna", datum: "vor 40 Tagen" }),
+    werk({ titel: "Mitte", creator: "Anna", datum: "vor 10 Tagen" }),
+    werk({ titel: "Neu", creator: "Anna", datum: "vor 1 Tag" }),
+    werk({ titel: "Fremd", creator: "Bruno", datum: "vor 2 Tagen" }),
+  ]);
+  const werke = werkeAufbereiten(k, HEUTE);
+  const anna = werke[0].creatorId;
+
+  it("zeigt nur Werke gefolgter Creators der letzten 30 Tage, neueste zuerst", () => {
+    assert.deepEqual(neuVonGefolgten(werke, [anna], HEUTE).map((w) => w.titel), ["Neu", "Mitte"]);
+    assert.deepEqual(neuVonGefolgten(werke, [], HEUTE), []);
+  });
+
+  it("zeigt keine Werke, die nach dem Bezugstag erscheinen", () => {
+    assert.deepEqual(neuVonGefolgten(werke, [anna], "2026-12-05").map((w) => w.titel), ["Mitte"]);
+  });
+
+  it("schaltet Merken und Folgen um, ohne die Reihenfolge zu ändern", () => {
+    assert.deepEqual(umschalten(["a", "b"], "c"), ["a", "b", "c"]);
+    assert.deepEqual(umschalten(["a", "b", "c"], "b"), ["a", "c"]);
+  });
+
+  it("Folgen beeinflusst die Ziehung nicht: die Engine erhält kein Feld dazu", () => {
+    for (const w of werke) assert.ok(!Object.keys(alsBeitrag(w)).some((f) => /folg|merk|angesehen/i.test(f)));
   });
 });
 
@@ -299,6 +342,13 @@ describe("Bauen", () => {
         assert.doesNotMatch(readFileSync(join(ziel, d), "utf8"), /from\s*["']node:/, d);
       }
       assert.ok(existsSync(join(ziel, ".nojekyll")));
+      for (const d of ["sw.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
+        "icons/apple-touch-icon.png", "schrift/inter.woff2", "schrift/newsreader.woff2", "schrift/LIZENZ-Inter.txt", "schrift/LIZENZ-Newsreader.txt"]) {
+        assert.ok(dateien.includes(d), d);
+      }
+      assert.doesNotMatch(readFileSync(join(ziel, "sw.js"), "utf8"), /^\s*(import|export)\b/m, "Service Worker ist ein klassisches Skript");
+      const manifest = JSON.parse(readFileSync(join(ziel, "manifest.webmanifest"), "utf8")) as { icons: { src: string }[] };
+      for (const i of manifest.icons) assert.ok(existsSync(join(ziel, i.src)), i.src);
       for (const w of echterKatalog.werke.filter((x) => x.teaser)) {
         assert.ok(dateien.includes(w.teaser!), w.teaser);
         assert.ok(dateien.includes(standbildVon(w.teaser!)), standbildVon(w.teaser!));

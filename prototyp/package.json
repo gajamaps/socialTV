@@ -15,6 +15,6 @@
     "pruefen": "node werkzeuge/katalog-pruefen.ts",
     "pruefen:online": "node werkzeuge/katalog-pruefen.ts --online",
     "teaser": "node teaser/teaser-erstellen.ts",
-    "typecheck": "../engine/node_modules/.bin/tsc -p tsconfig.json"
+    "typecheck": "../engine/node_modules/.bin/tsc -p tsconfig.json && ../engine/node_modules/.bin/tsc -p tsconfig.sw.json"
   }
 }
