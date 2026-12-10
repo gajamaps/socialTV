@@ -10,7 +10,7 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 | --- | --- | --- |
 | Ausgabe (Discover) | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Bereits geöffnete Werke tragen ein dezentes «Angesehen». Am Ende: «Das war die heutige Ausgabe.» |
 | Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators und «Merken». Hochformat in begrenzter Höhe. Nach dem Video: nur «Merken» und «Zurück», kein nächstes Video. |
-| Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): neue Werke (letzte 30 Tage) von Creators, denen sie folgt, die Liste der gefolgten Creators und das Gemerkte. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
+| Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): die gefolgten Creators, ihre neuen Werke (letzte 30 Tage) und das Gemerkte, in denselben grossen Karten wie die Ausgabe. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
 | Personen | Kreis oben rechts | Öffnet ein Blatt mit fünf Beispielpersonen, «Einen Tag weiter» und dem Weg zu allen Werkzeugen. Jede Person bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
 | Werkzeuge | `#/werkzeuge` | Nur für Interviews: Tag vorspulen, Verlauf löschen, Schalter für F7, Kachelformat und F18, Wochenvergleich der Wochengrenze. |
@@ -45,7 +45,8 @@ Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verl
 
 - **App-Gefühl:** Tab-Leiste unten auf dem Handy (Ausgabe, Bibliothek, Transparenz), Menü oben am Computer. Die Kachel geht beim Öffnen fliessend in den Player über (View Transitions), «Zurück» kehrt an dieselbe Stelle im Raster zurück. Rückmeldungen erscheinen kurz unten, mit «Rückgängig».
 - **Dunkelmodus** folgt der Einstellung des Geräts, auch im Player.
-- **Schriften:** Newsreader für Überschriften, Inter für Text, beide selbst gehostet unter `schrift/` (SIL Open Font License, Lizenztexte liegen bei). Es werden keine fremden Server angefragt.
+- **Schrift:** Geist, selbst gehostet unter `schrift/` (SIL Open Font License, Lizenztext liegt bei). Es werden keine fremden Server angefragt. Eine feste Schriftskala steht als Variablen am Anfang von `app/stil.css` (Seitentitel, Abschnitt, Kartentitel, Text, Metazeile, Überzeile, Marke, Tab).
+- **Symbole:** Phosphor Icons (MIT-Lizenz), fest eingebaut in `app/symbole.ts`. Der aktive Tab und «Gemerkt» zeigen die gefüllte Variante. Der Tab «Ausgabe» trägt einen Fernseher.
 - **Installierbar (PWA):** Manifest, Symbole und ein kleiner Service Worker (`sw.ts`). Die Seite selbst kommt immer frisch vom Netz; Schriften und Bilder werden zwischengespeichert, Videos nie.
 - **Bewegung reduzieren** schaltet alle Übergänge ab.
 
@@ -71,6 +72,7 @@ Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verl
 | `app/player.ts` | Einbettung von Vimeo und PeerTube, Erkennen des Videoendes |
 | `app/personen.ts` | Beispielpersonen |
 | `app/speicher.ts` | Speicher auf dem Gerät |
+| `app/symbole.ts` | Symbole (Phosphor, MIT) |
 | `app/bibliothek.ts` | Neu von gefolgten Creators, Folgen und Merken umschalten |
 | `sw.ts`, `manifest.webmanifest`, `icons/` | Installierbare App (PWA) |
 | `schrift/` | Selbst gehostete Schriften mit Lizenz |

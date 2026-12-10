@@ -9,7 +9,7 @@
  */
 /// <reference lib="webworker" />
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const SPEICHER = "social-tv-prototyp-v1";
+const SPEICHER = "social-tv-prototyp-v2";
 
 sw.addEventListener("install", () => {
   void sw.skipWaiting();
