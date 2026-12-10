@@ -4,9 +4,20 @@
  */
 import type { Verlauf } from "./ziehung.ts";
 
-const SCHLUESSEL = "social-tv-prototyp-v1";
+const SCHLUESSEL = "social-tv-prototyp-v2";
+/** Frühere Fassung: Verlauf und Gemerktes werden übernommen, die Teaser-Einstellung nicht (neuer Standard). */
+const SCHLUESSEL_V1 = "social-tv-prototyp-v1";
 
-export type TeaserModus = "automatisch" | "tippen";
+/**
+ * F7: Wann ein Teaser im Raster läuft.
+ * - zeigen: am Computer, solange die Maus auf der Kachel liegt; auf dem Handy beim ersten Tippen (Standard)
+ * - automatisch: einmal und stumm, sobald die Kachel sichtbar ist
+ * - tippen: überall erst auf Tippen bzw. Klicken
+ */
+export type TeaserModus = "zeigen" | "automatisch" | "tippen";
+
+/** Vergleichsschalter: einheitliche Kachel 16:9 ohne Zuschnitt (Standard) oder 4:5 mit Zuschnitt */
+export type Kachelformat = "16:9" | "4:5";
 
 export interface Zustand {
   personId: string;
@@ -14,20 +25,26 @@ export interface Zustand {
   tagVersatz: number;
   /** F18: aus oder Grenze pro Creator und Woche */
   wochengrenze?: number;
-  /** F7: Teaser automatisch (einmal, stumm) oder erst auf Tippen */
+  /** F7: wann Teaser laufen */
   teaserModus: TeaserModus;
+  /** Interview-Werkzeug: Kachelformat zum Vergleich */
+  kachelformat: Kachelformat;
   verlauf: Record<string, Verlauf>;
   gemerkt: Record<string, string[]>;
 }
 
 function leer(): Zustand {
-  return { personId: "lena", tagVersatz: 0, teaserModus: "automatisch", verlauf: {}, gemerkt: {} };
+  return { personId: "lena", tagVersatz: 0, teaserModus: "zeigen", kachelformat: "16:9", verlauf: {}, gemerkt: {} };
 }
 
 export function laden(): Zustand {
   try {
     const roh = localStorage.getItem(SCHLUESSEL);
-    return roh ? { ...leer(), ...(JSON.parse(roh) as Partial<Zustand>) } : leer();
+    if (roh) return { ...leer(), ...(JSON.parse(roh) as Partial<Zustand>) };
+    const alt = localStorage.getItem(SCHLUESSEL_V1);
+    if (!alt) return leer();
+    const { teaserModus: _weg, ...rest } = JSON.parse(alt) as Partial<Zustand>;
+    return { ...leer(), ...rest };
   } catch {
     return leer();
   }
@@ -42,5 +59,5 @@ export function speichern(z: Zustand): void {
 }
 
 export function zuruecksetzen(z: Zustand): Zustand {
-  return { ...leer(), personId: z.personId, teaserModus: z.teaserModus, wochengrenze: z.wochengrenze, gemerkt: z.gemerkt };
+  return { ...leer(), personId: z.personId, teaserModus: z.teaserModus, kachelformat: z.kachelformat, wochengrenze: z.wochengrenze, gemerkt: z.gemerkt };
 }

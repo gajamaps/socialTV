@@ -71,27 +71,36 @@ h2 { font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
 .raster {
   list-style: none; margin: 0; padding: 0;
   display: grid; gap: 2rem 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
-@media (min-width: 40rem) { .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.5rem; } }
-@media (min-width: 64rem) { .raster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 40rem) { .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.5rem; } }
+@media (min-width: 64rem) { .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Vergleichsschalter (Werkzeuge): Hochformat 4:5 mit Zuschnitt, wie im ersten Prototyp zwei Spalten auf dem Handy */
+.raster.format-4-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 40rem) { .raster.format-4-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .raster.format-4-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .karte { display: flex; flex-direction: column; min-width: 0; }
 
 .kachel {
-  position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden;
+  position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden;
   background: var(--kachel); border-radius: 4px; text-decoration: none;
 }
+.format-4-5 .kachel { aspect-ratio: 4 / 5; }
 .kachel-titel {
   position: absolute; inset: auto 0.8rem 0.8rem 0.8rem;
   font-family: var(--serif); font-size: clamp(1rem, 4.2vw, 1.35rem); line-height: 1.2; color: #4A4843;
-  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: anywhere; hyphens: auto;
 }
-.teaser {
+/* Ruhebild und Teaser liegen übereinander; der Teaser blendet nur ein, solange er läuft. */
+.ruhebild, .teaser {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-  background: var(--kachel); opacity: 0; transition: opacity 0.6s ease;
 }
+.ruhebild { background: var(--kachel); }
+.teaser { background: transparent; opacity: 0; transition: opacity 0.3s ease; }
+.format-4-5 .ruhebild, .format-4-5 .teaser { object-fit: cover; }
 .karte.spielt .teaser { opacity: 1; }
 .karte.auf-tippen .kachel::after {
   content: "Teaser"; position: absolute; top: 0.6rem; right: 0.6rem;

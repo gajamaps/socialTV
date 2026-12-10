@@ -13,6 +13,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { standbildVon } from "../app/katalog.ts";
 
 const PROTOTYP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENGINE = resolve(PROTOTYP, "../engine/src");
@@ -75,12 +76,15 @@ export function bauen(ziel = join(PROTOTYP, "_site")): { dateien: string[] } {
   kopieren("app/stil.css");
   kopieren("katalog.json");
   const teaserOrdner = join(PROTOTYP, "teaser");
-  for (const f of readdirSync(teaserOrdner)) if (/\.(mp4|webm)$/i.test(f)) kopieren(`teaser/${f}`);
+  for (const f of readdirSync(teaserOrdner)) if (/\.(mp4|webm|jpg)$/i.test(f)) kopieren(`teaser/${f}`);
 
   // 3. Fehlende Teaser früh melden
   const katalog = JSON.parse(readFileSync(join(PROTOTYP, "katalog.json"), "utf8")) as { werke: { teaser?: string }[] };
   for (const w of katalog.werke) {
     if (w.teaser && !existsSync(join(PROTOTYP, w.teaser))) throw new Error(`Teaser-Datei fehlt: ${w.teaser}`);
+    if (w.teaser && !existsSync(join(PROTOTYP, standbildVon(w.teaser)))) {
+      throw new Error(`Standbild fehlt: ${standbildVon(w.teaser)}`);
+    }
   }
 
   writeFileSync(join(ziel, ".nojekyll"), "");

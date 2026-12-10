@@ -59,6 +59,8 @@ export interface Werk {
   dauer?: number;
   format: "quer" | "hoch";
   teaser?: string;
+  /** Ruhebild der Kachel: erstes volles Bild des Teasers, gleicher Name mit Endung .jpg */
+  standbild?: string;
   ausspielungen: number;
   platzhalter: boolean;
   lizenz?: string;
@@ -108,6 +110,11 @@ export function kennungAusLink(quelle: Quelle, link: string): string {
 }
 
 /** Bereitet den Katalog auf. `bezugstag` ist der echte heutige Tag (für «vor N Tagen»). */
+/** Pfad des Standbilds zu einem Teaser: gleicher Name, Endung .jpg (so legt es das Teaser-Skript an). */
+export function standbildVon(teaser: string): string {
+  return teaser.replace(/\.[^./]+$/, "") + ".jpg";
+}
+
 export function werkeAufbereiten(katalog: Katalog, bezugstag: string): Werk[] {
   const gesehen = new Set<string>();
   return katalog.werke.map((w) => {
@@ -128,6 +135,7 @@ export function werkeAufbereiten(katalog: Katalog, bezugstag: string): Werk[] {
       dauer: w.dauer,
       format: w.format ?? "quer",
       teaser: w.teaser,
+      standbild: w.teaser ? standbildVon(w.teaser) : undefined,
       ausspielungen: w.ausspielungen ?? 0,
       platzhalter: w.platzhalter ?? false,
       lizenz: w.lizenz,
