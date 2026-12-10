@@ -49,6 +49,7 @@ export function endeBeobachten(iframe: HTMLIFrameElement, quelle: Werk["quelle"]
   const herkunft = new URL(iframe.src).origin;
   const senden = (nachricht: unknown) => iframe.contentWindow?.postMessage(JSON.stringify(nachricht), herkunft);
   let beendet = false;
+  let kanalBestaetigt = false;
   const fertig = () => {
     if (!beendet) {
       beendet = true;
@@ -75,9 +76,21 @@ export function endeBeobachten(iframe: HTMLIFrameElement, quelle: Werk["quelle"]
       return;
     }
 
-    // PeerTube (JSChannel, Bereich «peertube»)
-    if (daten.method === "peertube::__ready" && daten.params === "ping") {
-      senden({ method: "peertube::__ready", params: "pong" });
+    // PeerTube (JSChannel, Bereich «peertube»). Der Player eröffnet den Kanal selbst, die App antwortet
+    // nur darauf und schickt nie von sich aus etwas: Neuere PeerTube-Versionen stürzen ab, wenn sie
+    // eine Nachricht im falschen Format erhalten («player is not compatible with your web browser»).
+    // Statusmeldungen schickt der Player erst, wenn der Kanal bestätigt ist.
+    if (daten.method === "peertube::__ready" && !kanalBestaetigt) {
+      const anfrage = daten.params as { type?: string } | string | undefined;
+      if (typeof anfrage === "object" && anfrage?.type === "publish-request") {
+        // Neuere Versionen: Anfrage mit «publish-request», Antwort mit «publish-reply»
+        kanalBestaetigt = true;
+        senden({ method: "peertube::__ready", params: { type: "publish-reply", publish: [] } });
+      } else if (anfrage === "ping") {
+        // Ältere Versionen
+        kanalBestaetigt = true;
+        senden({ method: "peertube::__ready", params: "pong" });
+      }
     }
     if (daten.method === "peertube::playbackStatusChange" && daten.params === "ended") fertig();
     if (daten.method === "peertube::playbackStatusUpdate") {
@@ -87,12 +100,5 @@ export function endeBeobachten(iframe: HTMLIFrameElement, quelle: Werk["quelle"]
   };
 
   window.addEventListener("message", empfangen);
-  const anklopfen = () => {
-    if (quelle === "peertube") senden({ method: "peertube::__ready", params: "ping" });
-  };
-  iframe.addEventListener("load", anklopfen);
-  return () => {
-    window.removeEventListener("message", empfangen);
-    iframe.removeEventListener("load", anklopfen);
-  };
+  return () => window.removeEventListener("message", empfangen);
 }

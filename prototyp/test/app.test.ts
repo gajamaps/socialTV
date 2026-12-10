@@ -7,7 +7,7 @@ import { STANDARD_KONFIGURATION } from "../../engine/src/index.ts";
 import { alsBeitrag, datumAufloesen, kennung, kennungAusLink, werkeAufbereiten } from "../app/katalog.ts";
 import type { Katalog, KatalogWerk } from "../app/katalog.ts";
 import { PERSONEN, personFinden } from "../app/personen.ts";
-import { einbettungsAdresse } from "../app/player.ts";
+import { einbettungsAdresse, endeBeobachten } from "../app/player.ts";
 import { anfrageBauen, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "../app/ziehung.ts";
 import type { Verlauf } from "../app/ziehung.ts";
 import { bauen } from "../werkzeuge/bauen.ts";
@@ -121,6 +121,39 @@ describe("Player", () => {
       assert.equal(a.searchParams.get("p2p"), "0");
       assert.equal(a.searchParams.get("peertubeLink"), "0");
       assert.equal(a.searchParams.get("autoplay"), null);
+    }
+  });
+
+  it("PeerTube: antwortet nur auf die Kanal-Anfrage des Players, im richtigen Format, und erkennt das Ende", () => {
+    // Neuere PeerTube-Player stürzen ab, wenn sie eine Nachricht im falschen Format erhalten (Fehler auf Chrome Android),
+    // und schicken ihre Statusmeldungen erst, wenn der Kanal mit «publish-reply» bestätigt ist.
+    const gesendet: unknown[] = [];
+    const lauscher: ((e: unknown) => void)[] = [];
+    const fenster = { postMessage: (m: string) => gesendet.push(JSON.parse(m)) };
+    const iframe = { src: "https://video.blender.org/videos/embed/abc?api=1", contentWindow: fenster, addEventListener() {} };
+    const altesWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      addEventListener: (_: string, f: (e: unknown) => void) => lauscher.push(f),
+      removeEventListener() {},
+    };
+    try {
+      let ende = 0;
+      endeBeobachten(iframe as unknown as HTMLIFrameElement, "peertube", () => ende++);
+      assert.deepEqual(gesendet, [], "von sich aus schickt die App nichts");
+      const melden = (daten: unknown, origin = "https://video.blender.org") =>
+        lauscher.forEach((f) => f({ origin, source: fenster, data: JSON.stringify(daten) }));
+      melden({ method: "peertube::__ready", params: { type: "publish-request", publish: [] } });
+      melden({ method: "peertube::__ready", params: { type: "publish-request", publish: [] } });
+      assert.deepEqual(gesendet, [{ method: "peertube::__ready", params: { type: "publish-reply", publish: [] } }]);
+      melden({ method: "peertube::playbackStatusUpdate", params: { playbackState: "playing" } });
+      assert.equal(ende, 0);
+      melden({ method: "peertube::playbackStatusUpdate", params: { playbackState: "ended" } }, "https://boese.example");
+      assert.equal(ende, 0, "fremde Herkunft wird ignoriert");
+      melden({ method: "peertube::playbackStatusUpdate", params: { playbackState: "ended" } });
+      melden({ method: "peertube::playbackStatusChange", params: "ended" });
+      assert.equal(ende, 1, "Ende genau einmal gemeldet");
+    } finally {
+      (globalThis as { window?: unknown }).window = altesWindow;
     }
   });
 });
