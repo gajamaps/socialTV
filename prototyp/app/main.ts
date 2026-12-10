@@ -15,6 +15,8 @@ import { PERSONEN, personFinden } from "./personen.ts";
 import type { Person } from "./personen.ts";
 import { einbettungsAdresse, endeBeobachten, quellenName } from "./player.ts";
 import { laden, speichern, zuruecksetzen } from "./speicher.ts";
+import { SYMBOLE } from "./symbole.ts";
+import type { SymbolDaten, SymbolName } from "./symbole.ts";
 import type { Zustand } from "./speicher.ts";
 import { nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "./ziehung.ts";
 import type { Tagesausgabe } from "./ziehung.ts";
@@ -58,24 +60,16 @@ export function dauerText(sekunden?: number): string {
   return `${Math.floor(min / 60)} Std. ${min % 60} Min.`;
 }
 
-/** Linien-Symbole, alle 24 × 24, Farbe aus dem Text */
-const PFADE = {
-  ausgabe: '<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/>',
-  bibliothek: '<path d="M6.5 4h11v16l-5.5-4-5.5 4z" stroke-linejoin="round"/>',
-  transparenz: '<path d="M12 4v16M8 20h8M5 8h14M5 8l-2.5 6h5zM19 8l-2.5 6h5z" stroke-linejoin="round" stroke-linecap="round"/>',
-  zurueck: '<path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/>',
-  weiter: '<path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>',
-  teilen: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a1 1 0 001 1h12a1 1 0 001-1v-7" stroke-linecap="round" stroke-linejoin="round"/>',
-  merken: '<path d="M6.5 4h11v16l-5.5-4-5.5 4z" stroke-linejoin="round"/>',
-  haken: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/>',
-  zu: '<path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>',
-  mond: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" stroke-linejoin="round"/>',
-  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
-  auge: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
-} as const;
+/** Symbol aus dem Phosphor-Set; «voll» nimmt die gefüllte Variante (aktiver Tab, gemerkt) */
+function ikon(name: SymbolName, klasse = "ikon", voll = false): string {
+  const s: SymbolDaten = SYMBOLE[name];
+  const pfade = voll && s.voll ? s.voll : s.linie;
+  return `<svg class="${klasse}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">${pfade}</svg>`;
+}
 
-function ikon(name: keyof typeof PFADE, klasse = "ikon"): string {
-  return `<svg class="${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">${PFADE[name]}</svg>`;
+/** Beide Varianten; CSS zeigt je nach aria-pressed oder aria-current die passende */
+function ikonPaar(name: SymbolName): string {
+  return ikon(name, "ikon aus") + ikon(name, "ikon an", true);
 }
 
 // ---------- Zustand ----------
@@ -176,7 +170,7 @@ function kopf(aktiv: string): string {
 function tabs(aktiv: string): string {
   return `
     <nav class="tabs" aria-label="Bereiche">
-      ${BEREICHE.map((b) => `<a href="#/${b.ziel}"${aktiv === b.ziel ? ' aria-current="page"' : ""}>${ikon(b.ikon)}<span>${b.text}</span></a>`).join("")}
+      ${BEREICHE.map((b) => `<a href="#/${b.ziel}"${aktiv === b.ziel ? ' aria-current="page"' : ""}>${ikonPaar(b.ikon)}<span>${b.text}</span></a>`).join("")}
     </nav>`;
 }
 
@@ -261,7 +255,11 @@ function blattOeffnen() {
 
 // ---------- Discover ----------
 
-function kachel(w: Werk): string {
+/**
+ * Eine Karte im Raster: Ausgabe und Bibliothek zeigen Werke gleich gross.
+ * unter ersetzt die Kategorien in der Metazeile, entfernen setzt einen Knopf auf das Bild.
+ */
+function kachel(w: Werk, optionen: { unter?: string; entfernen?: string } = {}): string {
   const ziel = `#/werk/${encodeURIComponent(w.id)}`;
   const medien = w.teaser
     ? `<img class="ruhebild" src="${esc(w.standbild ?? "")}" alt="" loading="lazy" decoding="async">
@@ -269,8 +267,8 @@ function kachel(w: Werk): string {
        <span class="marke-teaser">${ikon("play")}Teaser</span>
        <span class="fortschritt" aria-hidden="true"></span>`
     : "";
-  const meta = [kategorienText(w)].filter(Boolean).map(esc);
-  if (istAngesehen(w.id)) meta.unshift(`<span class="angesehen">${ikon("auge")}Angesehen</span>`);
+  const meta = [optionen.unter ?? kategorienText(w)].filter(Boolean).map(esc);
+  if (istAngesehen(w.id)) meta.push(`<span class="angesehen">${ikon("auge")}Angesehen</span>`);
   const name = w.id === zuletztGeoeffnet ? ' style="view-transition-name:buehne"' : "";
   return `
     <li class="karte" data-werk="${esc(w.id)}">
@@ -283,6 +281,7 @@ function kachel(w: Werk): string {
         <span class="titel">${esc(w.titel)}</span>
         <span class="meta">${[esc(w.creator), ...meta].join(" · ")}</span>
       </a>
+      ${optionen.entfernen ? `<button type="button" class="entfernen" data-entfernen="${esc(w.id)}" aria-label="${esc(optionen.entfernen)}">${ikon("zu")}</button>` : ""}
     </li>`;
 }
 
@@ -428,7 +427,7 @@ function watch(id: string) {
   const quelle = quellenName(w.quelle);
   const hoch = w.format === "hoch";
   const poster = w.standbild ? `<img class="poster" src="${esc(w.standbild)}" alt="">` : "";
-  const merkenKnopf = `<button type="button" class="knopf haupt merken">${ikon("merken")}<span></span></button>`;
+  const merkenKnopf = `<button type="button" class="knopf haupt merken">${ikonPaar("merken")}<span></span></button>`;
 
   app.innerHTML = `
     <div class="watch-leiste">
@@ -475,7 +474,7 @@ function watch(id: string) {
   const merken = () => {
     listeUmschalten("gemerkt", w.id);
     merkenZeigen();
-    melden(istGemerkt(w.id) ? "Gemerkt. Du findest es in der Bibliothek." : "Nicht mehr gemerkt", () => {
+    melden(istGemerkt(w.id) ? "Gemerkt, in deiner Bibliothek" : "Nicht mehr gemerkt", () => {
       listeUmschalten("gemerkt", w.id);
       merkenZeigen();
     });
@@ -497,7 +496,7 @@ function watch(id: string) {
     const rueckgaengig = () => { listeUmschalten("gefolgt", w.creatorId); folgenZeigen(); };
     melden(
       folgtCreator(w.creatorId)
-        ? `Du folgst ${w.creator}. Neue Werke erscheinen in deiner Bibliothek.`
+        ? `Du folgst ${w.creator}`
         : `Du folgst ${w.creator} nicht mehr.`,
       rueckgaengig,
     );
@@ -533,17 +532,6 @@ function watch(id: string) {
 
 // ---------- Bibliothek ----------
 
-function zeile(w: Werk, unter: string, entfernen?: string): string {
-  return `
-    <li class="zeile" data-werk="${esc(w.id)}">
-      <a href="#/werk/${encodeURIComponent(w.id)}">
-        <span class="vorschau">${w.standbild ? `<img src="${esc(w.standbild)}" alt="" loading="lazy" decoding="async">` : ""}${w.dauer ? `<span class="marke-dauer">${esc(dauerText(w.dauer))}</span>` : ""}</span>
-        <span class="text"><span class="titel">${esc(w.titel)}</span><span class="unter">${unter}</span></span>
-      </a>
-      ${entfernen ? `<button type="button" class="symbolknopf" data-entfernen="${esc(w.id)}" aria-label="${esc(entfernen)}">${ikon("zu")}</button>` : ""}
-    </li>`;
-}
-
 function bibliothek() {
   const p = person();
   const gefolgt = listeVon("gefolgt");
@@ -551,32 +539,38 @@ function bibliothek() {
   const neu = neuVonGefolgten(werke, gefolgt, datum());
   const gemerkt = listeVon("gemerkt").filter((id) => werkNachId.has(id)).map((id) => werkNachId.get(id)!).reverse();
 
-  const gefolgtTeil = gefolgt.length === 0
+  const gefolgtListe = gefolgt.length
+    ? `<p class="ueberzeile">Du folgst</p>
+      <ul class="chips">${gefolgt.map((c) => `<li class="chip"><span class="initiale" aria-hidden="true">${esc((creatorName.get(c) ?? c)[0].toUpperCase())}</span>${esc(creatorName.get(c) ?? c)}<button type="button" data-entfolgen="${esc(c)}" aria-label="${esc(creatorName.get(c) ?? c)} nicht mehr folgen">${ikon("zu")}</button></li>`).join("")}</ul>`
+    : "";
+  const neuTeil = gefolgt.length === 0
     ? `<div class="leer"><p>Folge Creators auf der Seite eines Werks. Ihre neuen Werke erscheinen dann hier, nicht in der Ausgabe. Niemand sieht, wem du folgst, auch die Creators nicht.</p></div>`
-    : `${neu.length
-        ? `<ul class="zeilen">${neu.map((w) => zeile(w, `${esc(w.creator)} · ${esc(vorTagen(w.datum, datum()))}`)).join("")}</ul>`
-        : `<div class="leer"><p>In den letzten ${NEU_IN_BIBLIOTHEK_TAGE} Tagen kam von ihnen nichts Neues.</p></div>`}
-      <p class="ueberzeile" style="margin-top:1.5rem">Du folgst</p>
-      <ul class="chips">${gefolgt.map((c) => `<li class="chip">${esc(creatorName.get(c) ?? c)}<button type="button" data-entfolgen="${esc(c)}" aria-label="${esc(creatorName.get(c) ?? c)} nicht mehr folgen">${ikon("zu")}</button></li>`).join("")}</ul>`;
+    : neu.length
+      ? `<ol class="raster">${neu.map((w) => kachel(w, { unter: vorTagen(w.datum, datum()) })).join("")}</ol>`
+      : `<div class="leer"><p>In den letzten ${NEU_IN_BIBLIOTHEK_TAGE} Tagen kam von ihnen nichts Neues.</p></div>`;
 
   app.innerHTML = `
     ${kopf("bibliothek")}
-    <main class="schmal bibliothek mit-tabs" id="inhalt">
+    <main class="seite bibliothek mit-tabs" id="inhalt">
       <div class="ausgabe-kopf">
         <p class="tag">Für ${esc(p.name)}</p>
         <h1>Bibliothek</h1>
         <p>Nur für dich sichtbar. Was du merkst und wem du folgst, beeinflusst die Ausgabe nicht.</p>
+        ${gefolgtListe}
       </div>
       <h2>Neu von Creators, denen du folgst</h2>
-      ${gefolgtTeil}
+      ${neuTeil}
       <h2>Gemerkt</h2>
       ${gemerkt.length
-        ? `<ul class="zeilen">${gemerkt.map((w) => zeile(w, esc(w.creator), `${w.titel} aus Gemerkt entfernen`)).join("")}</ul>`
+        ? `<ol class="raster">${gemerkt.map((w) => kachel(w, { unter: kategorienText(w), entfernen: `${w.titel} aus Gemerkt entfernen` })).join("")}</ol>`
         : `<div class="leer"><p>Noch nichts gemerkt. Merken kannst du ein Werk auf seiner Seite.</p></div>`}
       <footer class="fuss">${prototypHinweis()}</footer>
     </main>
     ${tabs("bibliothek")}`;
+  // Ein Werk kann neu und gemerkt sein: nur eine Kachel darf in den Player übergehen.
+  for (const k of [...app.querySelectorAll<HTMLElement>(".kachel[style]")].slice(1)) k.style.viewTransitionName = "";
   verbinden();
+  teaserVerbinden();
 
   for (const b of app.querySelectorAll<HTMLButtonElement>("[data-entfernen]")) {
     b.addEventListener("click", () => {

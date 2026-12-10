@@ -59,7 +59,7 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 ## Stand
 
 - Verteil-Engine mit Tests und Simulation, läuft in Node und im Browser.
-- Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Ausgabe (Discover), Watch, Bibliothek mit privatem Folgen (F4) und Gemerktem, Beispielpersonen im Blatt, Transparenz, Interview-Werkzeuge (F7, F18). Gestaltungssystem mit Dunkelmodus, selbst gehosteten Schriften (Newsreader, Inter), Tab-Leiste, Übergängen und installierbarer PWA. Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
+- Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Ausgabe (Discover), Watch, Bibliothek mit privatem Folgen (F4) und Gemerktem, Beispielpersonen im Blatt, Transparenz, Interview-Werkzeuge (F7, F18). Gestaltungssystem mit Dunkelmodus, selbst gehosteter Schrift Geist mit fester Schriftskala, Phosphor-Symbolen, Tab-Leiste, Übergängen und installierbarer PWA. Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
 
 ## Nächste Schritte
 

@@ -343,7 +343,7 @@ describe("Bauen", () => {
       }
       assert.ok(existsSync(join(ziel, ".nojekyll")));
       for (const d of ["sw.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
-        "icons/apple-touch-icon.png", "schrift/inter.woff2", "schrift/newsreader.woff2", "schrift/LIZENZ-Inter.txt", "schrift/LIZENZ-Newsreader.txt"]) {
+        "icons/apple-touch-icon.png", "schrift/geist.woff2", "schrift/LIZENZ-Geist.txt"]) {
         assert.ok(dateien.includes(d), d);
       }
       assert.doesNotMatch(readFileSync(join(ziel, "sw.js"), "utf8"), /^\s*(import|export)\b/m, "Service Worker ist ein klassisches Skript");
