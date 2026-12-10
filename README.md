@@ -6,7 +6,7 @@ Eine Plattform für Videos, die Aufmerksamkeit verdienen will, statt sie zu erzw
 - **Für Creators:** garantierte Sendezeit. Jeder Creator hat bei jeder Ziehung dieselbe Chance, egal wie bekannt er ist oder wie oft er veröffentlicht.
 - **Für alle:** Der Verteilalgorithmus ist öffentlich, inhaltsblind und nachprüfbar.
 
-Das vollständige Produktkonzept liegt im Dokument «Social TV – Produktkonzept».
+Das vollständige Produktkonzept liegt in [`docs/produktkonzept.md`](docs/produktkonzept.md), der Stand des Gründungs-Chats in [`docs/uebergabe.md`](docs/uebergabe.md).
 
 ## Stand
 
