@@ -434,7 +434,7 @@ function watch(id: string) {
       <a class="zurueck" href="${zurueckZiel}">${ikon("zurueck")}${esc(zurueckText)}</a>
       <button type="button" class="symbolknopf" id="teilen" aria-label="Teilen">${ikon("teilen")}</button>
     </div>
-    <main class="watch" id="inhalt">
+    <main class="watch mit-tabs" id="inhalt">
       <div class="buehne ${hoch ? "hoch" : "quer"}">
         ${hoch ? `<div class="poster-rahmen">${poster}</div>` : poster}
         <iframe src="${esc(einbettungsAdresse(w))}" title="${esc(w.titel)}, Wiedergabe über ${quelle}"
@@ -444,7 +444,6 @@ function watch(id: string) {
           <p class="still">Ende.</p>
           <div class="aktionen">
             ${merkenKnopf}
-            <a class="knopf" href="${zurueckZiel}">Zurück zur ${esc(zurueckText)}</a>
           </div>
         </div>
       </div>
@@ -457,10 +456,10 @@ function watch(id: string) {
       </div>
       <div class="aktionen unten">
         ${merkenKnopf}
-        <a class="knopf" href="${zurueckZiel}">Zurück zur ${esc(zurueckText)}</a>
       </div>
       ${w.platzhalter ? `<p class="lizenz">Platzhalter für den Prototyp. ${esc(w.quellenangabe ?? "")}${w.lizenz ? `, Lizenz ${esc(w.lizenz)}` : ""}.</p>` : ""}
-    </main>`;
+    </main>
+    ${tabs(herkunft)}`;
   verbinden();
 
   // Merken

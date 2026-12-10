@@ -295,6 +295,8 @@ h2 { font: var(--t-titel); letter-spacing: -0.03em; margin: 2.5rem 0 1rem; }
 }
 .zurueck:hover { color: var(--text); background: var(--flaeche); }
 .watch { max-width: 56rem; margin: 0 auto; padding: 0 var(--rand) 4rem; }
+.watch.mit-tabs { padding-bottom: calc(var(--tabhoehe) + env(safe-area-inset-bottom) + 2rem); }
+@media (min-width: 48rem) { .watch.mit-tabs { padding-bottom: 4rem; } }
 .buehne {
   position: relative; background: var(--buehne); overflow: hidden; aspect-ratio: 16 / 9;
   margin-inline: calc(-1 * var(--rand)); view-transition-name: buehne;
@@ -337,6 +339,7 @@ h2 { font: var(--t-titel); letter-spacing: -0.03em; margin: 2.5rem 0 1rem; }
 }
 .folgen[aria-pressed="true"] { background: var(--flaeche); }
 .watch .aktionen .knopf { flex: 1 1 10rem; }
+@media (min-width: 40rem) { .watch .aktionen .knopf { max-width: 22rem; } }
 .aktionen[hidden] { display: none; }
 .lizenz { margin-top: 2.5rem; font-size: 0.8rem; color: var(--leise); }
 
