@@ -1,0 +1,20 @@
+{
+  "name": "@social-tv/verteil-engine",
+  "version": "0.1.0",
+  "description": "Faire, inhaltsblinde und prüfbare Verteilung von Teasern für Social TV",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "simulation": "node sim/simulation.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

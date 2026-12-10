@@ -1,0 +1,57 @@
+# Projektgedächtnis Social TV
+
+Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, auch für Claude in neuen Sitzungen. Sie hält fest, was gilt und was entschieden ist. Das vollständige Produktkonzept liegt im Dokument «Social TV – Produktkonzept».
+
+## Rollen
+
+- **Initiant und Maintainer:** besitzt Repository und Zugänge, gibt Versionen frei, bringt Fehlermeldungen und Wünsche ein.
+- **Claude:** Entwicklung (Architektur, Code, Tests, Dokumentation). Arbeitet nur in Sitzungen, nicht dauerhaft im Hintergrund.
+
+## Unverhandelbare Grundprinzipien
+
+1. Keine erfolgs- oder inhaltsabhängige Verteilung. Der Verteilalgorithmus ist öffentlich, regelbasiert und prüfbar.
+2. Keine Optimierung auf Verweildauer oder Engagement. Kein Endlos-Feed, kein Autoplay der nächsten Videos.
+3. Keine öffentlichen Followerzahlen, Like-Zahlen oder Rankings.
+4. Keine gekaufte Reichweite.
+5. Statistiken dürfen nur informieren. Ausspielungszähler dürfen ausschliesslich ausgleichend wirken.
+6. KI unterstützt die Produktion, bewertet aber nie Qualität oder Relevanz.
+7. Die faire Ziehung steht im Zentrum des Startbildschirms.
+
+## Getroffene Entscheidungen
+
+| Nr. | Entscheidung |
+| --- | --- |
+| F1 | Fairness-Einheit ist der Creator, nicht der Beitrag |
+| F2 | Video, Quer- und Hochformat; Teaser in einheitlicher Kachel ohne Zuschnitt |
+| F3 | Nur explizite Nutzerfilter (Sprache, Kategorien, Region), nie verhaltensbasierte Profile |
+| F4 | Privates Folgen von Creators und Channels erlaubt, ohne sichtbare Zahlen |
+| F8 | Discover ist eine endliche Tagesausgabe |
+| F15 | Zugangslayer: Werke bleiben bei Vimeo oder PeerTube; YouTube im MVP nicht zugelassen |
+| F17 | Startbildschirm ist die faire Tagesausgabe; Channels haben einen eigenen Bereich |
+| Hosting | Vimeo und PeerTube gleichwertig, Quellenwechsel mit einem Klick, eigene PeerTube-Instanz in der Schweiz als vorbereitetes Hosting |
+| Start | Garage-Modus: ohne Kapital, Start in der Deutschschweiz mit dokumentarischem Erzählen, Kurzfilm und Handwerk |
+
+## Offene Entscheidungen mit Auswirkung auf den Code
+
+- Wochengrenze pro Creator und Person (`maxCreatorProPersonUndWoche`): ein oder aus, und welcher Wert?
+- Definition «etabliert» bzw. Archiv-Pool (F5): derzeit nur nach Alter (> 30 Tage)
+- Titel auf der Teaser-Karte (F6), Teaser automatisch abspielen oder erst auf Tippen (F7)
+- Nutzung ohne Konto (F14)
+- Lizenz des Codes (Vorschlag AGPL-3.0)
+
+## Technische Konventionen
+
+- TypeScript, direkt ausgeführt mit Node.js ab 22.18 (Typ-Stripping). Nur «löschbare» Syntax: keine `enum`, keine Parameter-Properties, keine Namespaces.
+- Bezeichner und Kommentare auf Deutsch, Schweizer Schreibweise (ss statt ß).
+- Relative Importe mit Endung `.ts`.
+- Tests mit `node:test`. Jede Regel der Verteil-Engine hat einen Test.
+- Die Verteil-Engine erhält nie Engagement-Daten. Neue Felder am Typ `Beitrag` nur nach bewusster Entscheidung und mit Begründung im Konzept.
+- Determinismus: gleiche Eingaben ergeben immer dieselbe Ausgabe. Kein `Math.random()` in der Engine, nur `Zufallsstrom`.
+
+## Nächste Schritte
+
+1. Repository auf GitHub anlegen, Tests lokal laufen lassen.
+2. Entscheidung zur Wochengrenze pro Creator.
+3. Teaser-Pipeline (ffmpeg): Ausschnitt, Normalisierung, Untertitel, Fingerabdruck.
+4. Quellen-Adapter Vimeo und PeerTube.
+5. Datenmodell und Web-App (Discover, Watch, Studio).
