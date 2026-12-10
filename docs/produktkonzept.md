@@ -31,7 +31,7 @@ Die Vision ist stimmig, aber mehrere Grundprinzipien widersprechen sich in der P
 | W7 | Suche ohne Bewertung | Jede Trefferliste braucht eine Reihenfolge. Relevanz-Ranking ist eine Form von Inhaltsbewertung. | Nur Textabgleich auf Titel, Beschreibung, Creator, Kategorie. Sortierung wählbar: neueste, älteste, zufällig. |
 | W8 | Werbung vs. keine Optimierung auf Verweildauer | Werbeerlöse steigen mit Nutzungszeit, auch ohne Personalisierung. Das erzeugt genau den Anreiz, den wir vermeiden wollen. | Werbung höchstens als feste Anzahl pro Sitzung oder als gekennzeichnetes Channel-Sponsoring. Empfehlung: keine Werbung im MVP. |
 | W9 | «Alle Creator erhalten dieselben Werkzeuge» vs. Premiumfunktionen | Kostenpflichtige Creator-Werkzeuge schaffen ungleiche Produktionsmöglichkeiten. | Premium nur für Zuschauer, oder Creator-Premium nur für Kapazität (Speicher), nie für Qualität oder Sichtbarkeit. Entscheidung offen (F9). |
-| W10 | Plattform soll ohne Bewertungen funktionieren vs. Qualität im Discover | Ohne jede Qualitätsschwelle füllt sich Discover mit Spam und Massenware. Nutzer springen ab. | Technische Mindeststandards (Auflösung, Ton, Länge), Moderation und menschlich kuratierte Channels als Qualitätsebene. Keine Qualitätsbewertung durch KI. |
+| W10 | Plattform soll ohne Bewertungen funktionieren vs. Qualität im Discover | Ohne jede Qualitätsschwelle füllt sich Discover mit Spam und Massenware. Nutzer springen ab. | Technische Mindeststandards (Auflösung, Ton, Länge), eine strengere Erstprüfung des ersten Werks jedes Creators nach öffentlicher Ja/Nein-Checkliste (Abschnitt 5), Moderation und menschlich kuratierte Channels als Qualitätsebene. Dazu kann jedes Mitglied einen Creator privat für sich ausblenden (Abschnitt 7). Keine Qualitätsbewertung durch KI, kein Urteil über Stil oder Talent. |
 
 ### Manipulationsmöglichkeiten
 
@@ -86,7 +86,7 @@ Jeder Platz im Discover wird durch eine öffentliche, inhaltsblinde Ziehung verg
 ### Ablauf einer Ziehung
 
 1. **Pool wählen.** Für jeden freien Platz wird ein Pool nach der Quote gezogen (Ausgangsentwurf 40/30/20/10).
-2. **Nutzerfilter anwenden.** Nur Beiträge, die zu den selbst gesetzten Filtern passen (Sprache, gewählte Kategorien, Jugendschutz). Bereits gesehene Teaser werden ausgeschlossen, jeder Teaser höchstens zweimal pro Person.
+2. **Nutzerfilter anwenden.** Nur Beiträge, die zu den selbst gesetzten Filtern passen (Sprache, gewählte Kategorien, Jugendschutz). Bereits gesehene Teaser werden ausgeschlossen, jeder Teaser höchstens zweimal pro Person. Creators, die die Person für sich ausgeblendet hat, sind ausgeschlossen (Abschnitt 7).
 3. **Creator ziehen.** Gleichverteilt unter allen Creators, die im Pool mindestens einen passenden Beitrag haben. Damit zählt jeder Creator gleich, egal wie viel er hochlädt (entschieden, F1).
 4. **Beitrag ziehen.** Unter den Beiträgen dieses Creators, gewichtet nach wenigen bisherigen Ausspielungen.
 5. **Position zuweisen.** Die gezogenen Teaser werden zufällig auf die Rasterplätze verteilt. Kein Platz ist fest einem Pool zugeordnet.
@@ -106,6 +106,18 @@ Die Zahlen sind Startwerte. Sie werden mit echten Daten zu Contentvolumen und Nu
 ### Garantien statt Wahrscheinlichkeiten
 
 Creators verstehen eine Garantie besser als eine Quote. Empfehlung: Jeder neue Beitrag erhält eine **Mindestausspielung** in den ersten 7 Tagen (z. B. 200 Teaser-Ansichten). Die Plattform steuert über Upload-Kontingente, dass diese Garantie bezahlbar bleibt. Die Höhe wird festgelegt, sobald Nutzerzahlen vorliegen.
+
+### Ausgeblendete Creators und die Garantie
+
+Jedes Mitglied kann einen Creator für sich ausblenden (Abschnitt 7). Für die Engine ist das ein persönlicher Filter wie Sprache oder Kategorie: Sie erhält pro Person eine Liste ausgeblendeter Creators und schliesst diese bei der Ziehung für diese Person aus. Das ist eine ausdrückliche Wahl der Person, kein aus Verhalten abgeleitetes Profil, und passt damit zu F3.
+
+Ehrlich gesagt hat das Ausblenden eine Nebenwirkung: Wer von vielen ausgeblendet wird, hat ein kleineres mögliches Publikum. Die Mindestausspielung muss dann mit weniger Personen erreicht werden, und bei einer kleinen Mitgliederzahl kann das eng werden. Das ist dieselbe Wirkung wie bei Sprach- und Kategoriefiltern. Damit daraus kein verdecktes Bewertungssystem wird, gelten feste Regeln:
+
+- Die Engine sieht nur die Liste der jeweiligen Person, nie eine Summe über alle Personen. Wie oft ein Creator ausgeblendet wurde, wird nicht gezählt, nicht angezeigt und nicht für die Verteilung an andere verwendet.
+- Die Ausblendung einer Person ändert nichts an der Ziehung für andere Personen.
+- Der Fairness-Bericht weist aus, wie viele Creators ihre Mindestausspielung nicht erreicht haben, ohne den Grund pro Creator zu nennen.
+
+Die Wochengrenze pro Creator (F18) und das Ausblenden ergänzen sich: Die Wochengrenze verdünnt jeden Creator für alle gleich, das Ausblenden entfernt einen Creator nur für die Person, die das will.
 
 ### Auditierbarkeit
 
@@ -146,7 +158,7 @@ Die App hat fünf Hauptbereiche, die direkt dem Drei-Stufen-Modell folgen: Disco
 | Channels | 3 Explore | Channel-Verzeichnis, einzelne Channels mit Programm und Archiv |
 | Kategorien | 3 Explore | Feste Themenwelten, je mit fairem Teaser-Raster und chronologischem Archiv |
 | Suche | 3 Explore | Textsuche über Beiträge, Creators, Channels; Sortierung wählbar |
-| Bibliothek | 3 Explore | Gemerkt, eigene Sammlungen, gefolgte Channels und Creators (privat), Verlauf |
+| Bibliothek | 3 Explore | Gemerkt, eigene Sammlungen, gefolgte Channels und Creators (privat), ausgeblendete Creators, Verlauf |
 | Watch | 2 Watch | Vollansicht eines Beitrags mit Creator, Kategorien, Channels, in denen er vorkommt |
 | Creator-Profil | 3 Explore | Portfolio: Beschreibung, chronologisches Archiv, eigene Sammlungen |
 | Studio | (Creator) | Upload, Teaser-Markierung, KI-Werkstatt, Dashboard, eigene Channels verwalten |
@@ -161,10 +173,10 @@ Es gibt sieben Rollen. Rollen sind kombinierbar: Ein Creator ist immer auch Zusc
 | Rolle | Darf | Darf nicht |
 | --- | --- | --- |
 | Gast (ohne Konto, offen: F14) | Discover und Watch eingeschränkt nutzen, geteilte Links öffnen | Merken, Sammlungen, Channels erstellen |
-| Mitglied (Zuschauer) | Discover, Watch, Explore; Filter setzen; merken, Sammlungen anlegen; Channels und Creators privat folgen; Feedback an Creator; melden | Bewertungen veröffentlichen, Zahlen anderer sehen |
-| Creator (verifiziert) | Beiträge veröffentlichen, Teaser-Schwerpunkte setzen, Kategorien wählen (max. 3), KI-Werkstatt nutzen, eigenes Dashboard sehen, Beiträge zurückziehen | Teaser gestalten, Thumbnails setzen, Statistiken anderer sehen, mehrere Creator-Konten führen |
+| Mitglied (Zuschauer) | Discover, Watch, Explore; Filter setzen; merken, Sammlungen anlegen; Channels und Creators privat folgen; Creators privat ausblenden; Feedback an Creator; melden; als zufällig gezogene Freiwillige an der Erstprüfung mitwirken (mit Charta und Einführung, F19) | Bewertungen veröffentlichen, Zahlen anderer sehen |
+| Creator (verifiziert) | Beiträge veröffentlichen, Teaser-Schwerpunkte setzen, Kategorien wählen (max. 3), KI-Werkstatt nutzen, eigenes Dashboard sehen, Beiträge zurückziehen | Teaser gestalten, Thumbnails setzen, Statistiken anderer sehen, sehen, wer oder wie viele ihn ausgeblendet haben, mehrere Creator-Konten führen |
 | Channel-Kurator (Eigentümer, Co-Kuratoren) | Channel anlegen, Beiträge aufnehmen und ordnen, Programm planen, visuelle Identität gestalten, Co-Kuratoren einladen | Beiträge verändern, Urheberschaft verschleiern, Reichweite im Discover erzeugen |
-| Moderator (Trust & Safety) | Meldungen prüfen, Beiträge sperren, Kategorien korrigieren, Konten sperren; jede Massnahme begründet und protokolliert | Beiträge nach Qualität oder Geschmack entfernen, Ausspielung beeinflussen |
+| Moderator (Trust & Safety) | Erstprüfung nach öffentlicher Checkliste durchführen, Meldungen prüfen, Beiträge sperren, Kategorien korrigieren, Konten sperren; jede Massnahme begründet und protokolliert | Beiträge nach Qualität oder Geschmack entfernen, Ausspielung beeinflussen |
 | Plattform-Admin | Pool-Parameter ändern (nur per öffentlich angekündigtem Release), Kategorien pflegen | Einzelne Beiträge oder Creators bevorzugen |
 | Auditor (extern) | Lesezugriff auf Ziehungsprotokoll und Parameterhistorie | Personenbezogene Daten von Zuschauern einsehen |
 
@@ -173,6 +185,27 @@ Es gibt sieben Rollen. Rollen sind kombinierbar: Ein Creator ist immer auch Zusc
 - Die Urheberschaft bleibt immer beim Creator. Sein Name erscheint auf jedem Teaser und in jedem Channel.
 - Ein Creator kann einen Beitrag jederzeit zurückziehen. Er verschwindet dann auch aus allen Channels und Sammlungen.
 - Ob Creators der Aufnahme in fremde Channels zustimmen müssen (Opt-in) oder sie ablehnen können (Opt-out), ist offen (F13).
+
+### Strengere Erstprüfung des ersten Werks (entschieden)
+
+Jedes neue Werk erhält eine kurze Sichtprüfung von etwa 5 Minuten. Für das allererste Werk eines Creators gilt eine strengere Erstprüfung. Sie prüft Regeln, nicht Geschmack, und alle Creators durchlaufen dieselbe Schwelle.
+
+1. **Charta vor dem ersten Upload:** Der Creator unterschreibt die Charta (Abschnitt 13), bevor er sein erstes Werk hochladen kann.
+2. **Ganz angesehen, zweistufig (entschieden, F19):** Das erste Werk wird vollständig angesehen, nicht nur 5 Minuten. Drei zufällig gezogene Freiwillige aus den Mitgliedern beantworten die Checkliste unabhängig voneinander. Mitmachen darf, wer die Charta unterschrieben und eine kurze Einführung gemacht hat. Sind sich alle drei einig, gilt das Ergebnis. Bei Uneinigkeit oder einem Nein entscheidet eine Person aus der Moderation und begründet den Entscheid. Weil niemand die Prüfung auswählen kann, kann auch niemand gezielt Creators fördern oder versenken. Die rechtliche Verantwortung bleibt bei der Plattform.
+3. **Öffentliche Checkliste mit Ja/Nein-Fragen:**
+   - Ist der Ton verständlich und das Bild erkennbar, nicht nur technisch gültig?
+   - Passt der Beitrag zur gewählten Kategorie und zur Nische?
+   - Hält der Teaser, was der Beitrag zeigt?
+   - Sind die Quellen genannt und werden die Protagonisten respektvoll behandelt?
+   - Ist es ein eigenes Werk und nicht Massenware, Werbung oder umgeschnittenes fremdes Material?
+4. **Begründete Rückmeldung statt stiller Ablehnung:** Bei einem Nein erhält der Creator eine Begründung entlang der Checkliste und kann das Werk überarbeiten und erneut einreichen. Jeder Entscheid wird protokolliert. Ob es einen Rekurs gibt, ist offen (F20).
+5. **Ab dem zweiten Werk** gilt wieder die normale Kurzprüfung.
+
+Das Werk gilt erst nach bestandener Prüfung als veröffentlicht. Erst dann beginnen die 7 Tage im Neu-Pool, damit die Prüfung keine garantierte Sendezeit kostet.
+
+**Warum das zu den Grundprinzipien passt:** Die Kriterien sind öffentlich und für alle gleich, jede Ablehnung ist begründet und nachvollziehbar, und nach dem Bestehen gilt die volle Fairness der Ziehung. Stil, Talent oder Relevanz werden nicht bewertet, und die KI ist an der Prüfung nicht beteiligt.
+
+**Grenze:** Ein langweiliger, aber sauberer Beitrag kommt durch. Das ist gewollt. Wer einen Creator trotzdem nicht mehr sehen will, kann ihn privat ausblenden (Abschnitt 7). Ob die Checkliste gemeinsam mit den Creators erarbeitet wird, ist offen (F21).
 
 ## 6. Teaser-System
 
@@ -198,6 +231,7 @@ Der Creator setzt 3 bis 4 Schwerpunkte, eine für alle gleiche KI wählt daraus 
 2. Im Studio setzt er auf der Zeitleiste 3 bis 4 Schwerpunkte, also Stellen, die ihm besonders wichtig sind. Die KI wählt daraus die 8 Sekunden, er sieht sofort die standardisierte Vorschau.
 3. Die Pipeline schneidet, normalisiert und untertitelt den Teaser.
 4. Der Creator bestätigt. Er kann die Schwerpunkte bis zur Veröffentlichung ändern, danach nur noch einmal pro Woche (gegen ständiges Testen).
+5. Die Moderation prüft das Werk: beim allerersten Werk eines Creators mit der strengeren Erstprüfung, danach mit der kurzen Sichtprüfung (Abschnitt 5). Vor dem allerersten Upload unterschreibt der Creator die Charta.
 
 ### Einheitliche KI-Auswahl
 
@@ -245,6 +279,17 @@ Ob ein Channel-Programm innerhalb einer Ausgabe automatisch weiterläuft, kollid
 ### Folgen ohne Followerzahlen
 
 Nutzer können Channels und Creators privat folgen. Neue Beiträge erscheinen dann in der Bibliothek, nicht im Discover. Niemand sieht, wie viele Menschen folgen, auch der Creator nicht. So entschieden (F4).
+
+### Ausblenden ohne Zahlen (entschieden)
+
+Das Gegenstück zum Merken und Folgen: Jedes Mitglied kann einen Creator mit «Diesen Creator mir nicht mehr zeigen» für sich ausblenden. Ab dann erscheinen dessen Teaser nicht mehr in der eigenen Tagesausgabe.
+
+- **Nur für die eigene Person:** Die Ausblendung wirkt nicht auf andere Mitglieder und nicht auf die Ziehung für andere.
+- **Ohne Zahlen:** Niemand sieht, wie oft ein Creator ausgeblendet wurde, auch der Creator nicht. Die Zahl wird nicht einmal erhoben (Abschnitt 3).
+- **Sichtbar und umkehrbar:** Die ausgeblendeten Creators stehen in der Bibliothek, die Ausblendung lässt sich dort jederzeit aufheben.
+- **Nur Discover:** Channels, Suche und das Creator-Profil bleiben unverändert, weil dort Menschen oder die Person selbst bewusst auswählen.
+
+Das Ausblenden ist kein Bewertungsknopf und keine Meldung. Wer einen Regelverstoss sieht, meldet ihn.
 
 ## 8. Geschäftsmodell
 
@@ -341,11 +386,11 @@ Die Personalkosten ergeben sich aus vier Aufgabenbereichen. Die Stellenzahl pro 
 | --- | --- | --- | --- | --- | --- |
 | Entwicklung und Betrieb | Fehler beheben, Sicherheitsupdates, Quellen-Adapter pflegen (Vimeo-Schnittstellen können sich ändern), Verteil-Engine und Protokoll, später Apps | 1,0 | 2,0 | 3,0 | rund CHF 123 000 (Lohn rund CHF 107 000, [Indeed](https://ch.indeed.com/career/software-engineer/salaries)) |
 | Community und Partnerschaften | Creators gewinnen und begleiten, Festivals, Schulen, Förderstellen, Einladungskit, Programmbericht | 0,8 | 1,0 | 1,5 | rund CHF 97 000 (Lohn rund CHF 84 500, [Lohncheck](https://lohncheck.ch/en/lohn/marketing/community+manager)) |
-| Moderation und Support | Neue Werke kurz prüfen, Meldungen bearbeiten, Creators verifizieren, Anfragen beantworten | 0,3 | 0,6 | 1,0 | rund CHF 97 000 |
+| Moderation und Support | Neue Werke kurz prüfen, erste Werke neuer Creators vollständig prüfen, Meldungen bearbeiten, Creators verifizieren, Anfragen beantworten | 0,3 | 0,6 | 1,0 | rund CHF 97 000 |
 | Leitung, Finanzen, Genossenschaft | Fundraising, Buchhaltung, Mitgliederverwaltung, Abstimmungen, Recht mit externer Hilfe | 0,4 | 0,5 | 0,5 | rund CHF 130 000 |
 | **Total** |  | **2,5 Stellen, rund CHF 280 000** | **4,1 Stellen** | **6 Stellen** |  |
 
-**Herleitung Moderation im Pilot:** 60 neue Werke pro Monat zu je 5 Minuten Sichtprüfung sind 5 Stunden. Dazu kommen 20 neue Creators zu je 10 Minuten Verifizierung, Meldungen und Support-Anfragen. Zusammen rund 40 bis 50 Stunden pro Monat, also etwa 0,3 Stellen.
+**Herleitung Moderation im Pilot:** 60 neue Werke pro Monat zu je 5 Minuten Sichtprüfung sind 5 Stunden. Dazu kommen 20 neue Creators zu je 10 Minuten Verifizierung, Meldungen und Support-Anfragen. Zusammen rund 40 bis 50 Stunden pro Monat, also etwa 0,3 Stellen. Die strengere Erstprüfung (Abschnitt 5) kommt dazu: Gerechnet ohne Freiwillige: Bei rund 20 neuen Creators pro Monat sehen zwei Personen aus der Moderation das erste Werk ganz an und schreiben bei Bedarf eine Begründung. Das sind etwa 10 bis 15 Stunden mehr, zusammen rund 50 bis 65 Stunden pro Monat oder eher 0,35 bis 0,4 Stellen. Die Tabelle rechnet noch mit 0,3 Stellen. Mit der Freiwilligen-Prüfung (F19) sieht die Moderation nur noch die uneinigen und abgelehnten Fälle ganz an; dafür kommen die Einführung der Freiwilligen und die Ziehung der Prüfenden dazu. Wie viel das spart, zeigt erst der Betrieb.
 
 ### Was strukturell wegfällt
 
@@ -361,7 +406,7 @@ Social TV braucht mehrere Teams nicht, die andere Plattformen teuer machen:
 - **Freelancer statt Festanstellung** für Spitzen in der Entwicklung, z. B. App-Veröffentlichung.
 - **Hochschulpartnerschaften** für einzelne Funktionen oder Design, nicht aber für den laufenden Betrieb.
 - **Open Source:** PeerTube und bestehende Bausteine sparen Entwicklung.
-- **Gemeinschaft:** Meldungen aus der Community und die Charta senken den Moderationsaufwand. Die rechtliche Verantwortung bleibt aber bei der Plattform; Moderation kann nicht ganz an Freiwillige gehen.
+- **Gemeinschaft:** Meldungen aus der Community, die Charta und zufällig gezogene Freiwillige bei der Erstprüfung (F19) senken den Moderationsaufwand. Die rechtliche Verantwortung bleibt aber bei der Plattform; Moderation kann nicht ganz an Freiwillige gehen.
 
 ### Garage-Modus: Start ohne Kapital (entschieden)
 
@@ -379,7 +424,7 @@ Social TV startet wie die Firmen, die in einer Garage begonnen haben: ohne Kapit
 **Was Menschen übernehmen müssen:**
 
 - **Maintainer (5 bis 10 Stunden pro Woche):** besitzt Code-Repository, Server-Zugänge und Schlüssel, gibt neue Versionen frei, reagiert bei Ausfällen und Sicherheitslücken. Claude arbeitet nicht dauerhaft im Hintergrund und erinnert sich nicht von selbst an frühere Gespräche. Das Gedächtnis des Projekts sind Repository und Dokumentation.
-- **Moderation (2 bis 3 Personen, je wenige Stunden pro Woche):** Entscheide über Sperrungen trifft ein Mensch, die rechtliche Verantwortung liegt beim Träger.
+- **Moderation (2 bis 3 Personen, je wenige Stunden pro Woche):** Entscheide über Sperrungen trifft ein Mensch, die rechtliche Verantwortung liegt beim Träger. Die strengere Erstprüfung der ersten Werke braucht zusätzlich bis zu 10 bis 15 Stunden pro Monat, weniger, soweit zufällig gezogene Freiwillige die erste Stufe übernehmen (F19).
 - **Community und Partnerschaften:** Creators, Festivals, Schulen gewinnen.
 - **Leitung und Finanzen:** Trägerschaft, Konto, Abrechnung, Crowdfunding.
 
@@ -406,9 +451,10 @@ Social TV fühlt sich an wie ein Programmheft, nicht wie ein Feed: ein ruhiges R
 
 1. **Entdecken:** Discover öffnen → Teaser im Raster ansehen → Karte antippen → Watch.
 2. **Wiederfinden:** Watch → Merken oder In Sammlung → später in der Bibliothek.
-3. **Vertiefen:** Watch → Creator-Name → Profil mit Archiv; oder Watch → «Enthalten in» → Channel.
-4. **Kuratieren:** Watch → «Zu Channel hinzufügen» → eigenen Channel wählen.
-5. **Veröffentlichen:** Studio → Upload → KI-Werkstatt (optional) → Teaser-Schwerpunkte setzen → Kategorien → Veröffentlichen → Pool-Status im Dashboard.
+3. **Ausblenden:** «Diesen Creator mir nicht mehr zeigen» → der Creator verschwindet aus der eigenen Tagesausgabe → aufheben in der Bibliothek. Wo der Befehl sitzt (Teaser-Karte, Watch oder Creator-Profil), wird im Prototyp getestet.
+4. **Vertiefen:** Watch → Creator-Name → Profil mit Archiv; oder Watch → «Enthalten in» → Channel.
+5. **Kuratieren:** Watch → «Zu Channel hinzufügen» → eigenen Channel wählen.
+6. **Veröffentlichen:** Studio → Charta (nur beim ersten Werk) → Upload → KI-Werkstatt (optional) → Teaser-Schwerpunkte setzen → Kategorien → Einreichen → Prüfung (beim ersten Werk Erstprüfung) → Pool-Status im Dashboard.
 
 ### Wireframes
 
@@ -439,7 +485,7 @@ Die Verteil-Engine liest nur Metadaten aus dem Katalog und ihre eigenen Ausspiel
 | Audit-Protokoll | Unveränderbares Log aller Ziehungen, Commit-Reveal-Zufall | Append-only-Speicher, täglicher Hash veröffentlicht |
 | Suche | Textsuche ohne Relevanz-Ranking | PostgreSQL-Volltext im MVP |
 | Statistik | Ereignisse für das Creator-Dashboard und die Vergütung | Event-Stream in getrennte Analyse-Datenbank, ohne Zugriff der Engine |
-| Moderation | Meldungen, Sicherheitsprüfung, Massnahmenprotokoll | Internes Werkzeug plus Erkennung für illegale Inhalte |
+| Moderation | Erstprüfung mit Checkliste, Meldungen, Sicherheitsprüfung, Massnahmenprotokoll | Internes Werkzeug plus Erkennung für illegale Inhalte |
 | Abrechnung | Mitgliedschaften, Creator-Auszahlungen | Zahlungsdienstleister |
 
 Datenhaltung in der Schweiz oder EU ist für Vertrauen und das revidierte Datenschutzgesetz (revDSG) sinnvoll. Hosting-Region ist noch zu entscheiden.
@@ -645,7 +691,7 @@ Die Botschaft dafür: **«Sendezeit für alle. Und jede neue Zuschauerin vergrö
 - **Gemeinsamer Programmbericht:** Monatlich sehen alle, wie viel Sendezeit die Gemeinschaft insgesamt hatte und wie gross der Anteil jedes Creators war. Keine Ranglisten, keine Vergleiche zwischen Personen.
 - **Mitbestimmung:** Creators und Zuschauer stimmen über Regeln ab, etwa die Pool-Anteile, neue Kategorien oder die Charta. Änderungen laufen über einen öffentlichen Antrag mit Frist. Vorbild ist die Fotogenossenschaft Stocksy, wo Mitglieder Anträge einreichen und darüber abstimmen ([Stocksy](https://support.stocksy.com/hc/en-us/articles/201824023)).
 - **Creators kuratieren Creators:** Erfahrene Creators führen Channels und nehmen Werke von Neulingen auf. Das bringt keine Discover-Reichweite, aber menschliche Aufmerksamkeit und Kontakte.
-- **Gemeinsame Charta:** Wer veröffentlicht, unterschreibt wenige klare Grundsätze, etwa keine Köder im Teaser, Quellen nennen, respektvoll mit Protagonisten umgehen. Die Charta stiftet Identität und gibt der Moderation eine Grundlage.
+- **Gemeinsame Charta:** Wer veröffentlicht, unterschreibt vor dem ersten Upload wenige klare Grundsätze, etwa keine Köder im Teaser, Quellen nennen, respektvoll mit Protagonisten umgehen. Die Charta stiftet Identität und gibt der Moderation eine Grundlage.
 - **Einladungen ohne Wettbewerb:** Jeder Creator kann Zuschauer mit einem Link zu seinem Werk einladen. Wie viele Mitglieder dadurch dazukommen, sieht nur er selbst. Es gibt keine Bestenliste und keine Belohnung für die meisten Einladungen.
 - **Rituale:** eine monatliche Gemeinschaftsausgabe und ein jährlicher Abend mit Partnern, z. B. an einem Festival.
 
@@ -691,7 +737,7 @@ Discover verteilt per Zufall und ist damit gerade **nicht** kuratiert. Wer «gut
 | B | Plattform zeigt kuratierte Picks aus Channels plus Discover | Geschwächt: Kuratierte Werke erhalten zusätzliche Reichweite, verletzt die Channel-Regel | Stark |
 | C | «Dein Programm» aus Channels, denen der Nutzer selbst folgt, plus Discover als klar benannte Entdeckungs-Ecke | Erhalten: Die Plattform bevorzugt niemanden, der Nutzer wählt selbst | Stark, sobald der Nutzer Channels gewählt hat |
 
-**Entschieden (F17): Die faire Ziehung bleibt im Zentrum, als absolutes Muss.** Der Startbildschirm ist die Discover-Tagesausgabe. Channels, auch die selbst gewählten, haben einen eigenen Bereich. Der Widerspruch löst sich über das breite Verständnis von «kuratiert»: Qualität entsteht durch Nische, Charta und technische Mindeststandards; Ruhe entsteht durch die endliche Ausgabe.
+**Entschieden (F17): Die faire Ziehung bleibt im Zentrum, als absolutes Muss.** Der Startbildschirm ist die Discover-Tagesausgabe. Channels, auch die selbst gewählten, haben einen eigenen Bereich. Der Widerspruch löst sich über das breite Verständnis von «kuratiert»: Qualität entsteht durch Nische, Charta, Erstprüfung und technische Mindeststandards, dazu kann jede Person Creators für sich ausblenden; Ruhe entsteht durch die endliche Ausgabe.
 
 ### Gemeinsamer Werbefonds der Creators
 
@@ -728,7 +774,7 @@ Der wirksamste Wachstumsweg: Jeder Creator bringt sein eigenes Publikum mit. Das
 
 ## 15. Offene Entscheidungen
 
-F1 bis F4 sind entschieden. Die übrigen zehn Fragen sind Produktentscheidungen und bewusst nicht vorentschieden.
+F1 bis F4, F8, F15, F17 und F19 sind entschieden. Die übrigen Fragen sind Produktentscheidungen und bewusst nicht vorentschieden.
 
 | # | Frage | Optionen | Empfehlung |
 | --- | --- | --- | --- |
@@ -746,5 +792,9 @@ F1 bis F4 sind entschieden. Die übrigen zehn Fragen sind Produktentscheidungen 
 | F12 | Welche Rechtsform schützt die Prinzipien? | Genossenschaft · Stiftung · Gesellschaft mit festgeschriebenem Zweck | Genossenschaft mit Klassen für Creators, Zuschauer und Team naheliegend (Abschnitt 13); juristisch prüfen |
 | F13 | Müssen Creators der Aufnahme in fremde Channels zustimmen? | Opt-in · Opt-out · frei | Opt-out |
 | F14 | Ist die Plattform ohne Konto nutzbar? | Ja, eingeschränkt · nein | Ja, eingeschränkt |
+| F18 | Gilt eine Wochengrenze pro Creator und Person? | Aus · ein, mit festem Wert (z. B. 2 Teaser pro Woche) | Offen, nach den Interviews (Simulation in Abschnitt 3) |
+| F19 | Prüfen zufällig gezogene Freiwillige die ersten Werke mit? | Nur Moderation · zweistufig mit Freiwilligen | Entschieden: zweistufig. 3 zufällig gezogene Mitglieder mit unterschriebener Charta und kurzer Einführung prüfen unabhängig; Einigkeit gilt, bei Uneinigkeit oder Nein entscheidet die Moderation mit Begründung (Abschnitt 5) |
+| F20 | Gibt es einen Rekurs gegen einen Entscheid der Erstprüfung? | Kein Rekurs, nur Überarbeitung · Rekurs an ein Gremium der Genossenschaft · Zweitprüfung durch andere Personen | Offen |
+| F21 | Wer erarbeitet die Checkliste der Erstprüfung? | Plattform legt sie fest · gemeinsam mit den ersten Creators · Abstimmung der Mitglieder | Offen |
 
 Ausserdem zu klären: welche Form freiwilliges Feedback hat (private Nachricht an den Creator, öffentliche Kommentare oder beides). F15 ist entschieden: Zugangslayer, im MVP nur Vimeo und PeerTube als Quellen (Abschnitt 12). F16: Positionierung als «Slow» oder «True» Social Media oder als Programmführer. F17 ist entschieden: Die faire Ziehung bleibt im Zentrum des Startbildschirms (Abschnitt 14).
