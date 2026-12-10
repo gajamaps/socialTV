@@ -1,6 +1,7 @@
 /**
  * Speicher auf dem Gerät (localStorage). Nichts verlässt das Gerät.
- * Gespeichert werden nur: gewählte Person, Verlauf der Ausgaben, gemerkte Werke, Interview-Einstellungen.
+ * Gespeichert werden nur: gewählte Person, Verlauf der Ausgaben, gemerkte und angesehene Werke,
+ * gefolgte Creators (F4, privat) und Interview-Einstellungen. Die Ziehung liest davon nur den Verlauf.
  */
 import type { Verlauf } from "./ziehung.ts";
 
@@ -31,10 +32,14 @@ export interface Zustand {
   kachelformat: Kachelformat;
   verlauf: Record<string, Verlauf>;
   gemerkt: Record<string, string[]>;
+  /** Pro Person: Werke, deren Seite geöffnet wurde (nur für die dezente Markierung «Angesehen») */
+  angesehen: Record<string, string[]>;
+  /** F4: Pro Person privat gefolgte Creators (creatorId). Niemand sieht eine Zahl, auch der Creator nicht. */
+  gefolgt: Record<string, string[]>;
 }
 
 function leer(): Zustand {
-  return { personId: "lena", tagVersatz: 0, teaserModus: "zeigen", kachelformat: "16:9", verlauf: {}, gemerkt: {} };
+  return { personId: "lena", tagVersatz: 0, teaserModus: "zeigen", kachelformat: "16:9", verlauf: {}, gemerkt: {}, angesehen: {}, gefolgt: {} };
 }
 
 export function laden(): Zustand {
@@ -59,5 +64,5 @@ export function speichern(z: Zustand): void {
 }
 
 export function zuruecksetzen(z: Zustand): Zustand {
-  return { ...leer(), personId: z.personId, teaserModus: z.teaserModus, kachelformat: z.kachelformat, wochengrenze: z.wochengrenze, gemerkt: z.gemerkt };
+  return { ...leer(), personId: z.personId, teaserModus: z.teaserModus, kachelformat: z.kachelformat, wochengrenze: z.wochengrenze, gemerkt: z.gemerkt, gefolgt: z.gefolgt };
 }

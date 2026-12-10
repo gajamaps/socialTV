@@ -2,11 +2,13 @@
  * Oberfläche des Prototyps «Tagesausgabe». Ansichten über die Adresszeile:
  *   #/               Discover: die Tagesausgabe
  *   #/werk/<id>      Watch
+ *   #/bibliothek     Gemerktes und Neues von gefolgten Creators (F4), privat
  *   #/transparenz    Ziehungsprotokoll und Tagesseed
- *   #/gemerkt        Gemerkte Werke
- *   #/werkzeuge      Interview-Werkzeuge (F7, F18, Tag vorspulen)
+ *   #/werkzeuge      Interview-Werkzeuge (F7, F18, Kachelformat, Tag vorspulen)
+ * Personenwahl und Interview-Schalter liegen im Blatt hinter dem Kreis oben rechts.
  */
 import type { PoolName } from "../../engine/src/index.ts";
+import { neuVonGefolgten, NEU_IN_BIBLIOTHEK_TAGE, umschalten } from "./bibliothek.ts";
 import { werkeAufbereiten } from "./katalog.ts";
 import type { Katalog, Werk } from "./katalog.ts";
 import { PERSONEN, personFinden } from "./personen.ts";
@@ -35,15 +37,17 @@ function heuteEcht(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function datumLang(datum: string): string {
-  return new Intl.DateTimeFormat("de-CH", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  }).format(new Date(`${datum}T00:00:00Z`));
+function datumFormat(datum: string, optionen: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("de-CH", { ...optionen, timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));
 }
+const datumLang = (d: string) => datumFormat(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const datumKurz = (d: string) => datumFormat(d, { weekday: "short", day: "numeric", month: "numeric" });
 
-function datumKurz(datum: string): string {
-  return new Intl.DateTimeFormat("de-CH", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" })
-    .format(new Date(`${datum}T00:00:00Z`));
+function vorTagen(datum: string, bezug: string): string {
+  const tage = Math.round((Date.parse(`${bezug}T00:00:00Z`) - Date.parse(`${datum}T00:00:00Z`)) / 86_400_000);
+  if (tage <= 0) return "heute";
+  if (tage === 1) return "gestern";
+  return `vor ${tage} Tagen`;
 }
 
 export function dauerText(sekunden?: number): string {
@@ -54,6 +58,26 @@ export function dauerText(sekunden?: number): string {
   return `${Math.floor(min / 60)} Std. ${min % 60} Min.`;
 }
 
+/** Linien-Symbole, alle 24 × 24, Farbe aus dem Text */
+const PFADE = {
+  ausgabe: '<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/>',
+  bibliothek: '<path d="M6.5 4h11v16l-5.5-4-5.5 4z" stroke-linejoin="round"/>',
+  transparenz: '<path d="M12 4v16M8 20h8M5 8h14M5 8l-2.5 6h5zM19 8l-2.5 6h5z" stroke-linejoin="round" stroke-linecap="round"/>',
+  zurueck: '<path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/>',
+  weiter: '<path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>',
+  teilen: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a1 1 0 001 1h12a1 1 0 001-1v-7" stroke-linecap="round" stroke-linejoin="round"/>',
+  merken: '<path d="M6.5 4h11v16l-5.5-4-5.5 4z" stroke-linejoin="round"/>',
+  haken: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  zu: '<path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>',
+  mond: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" stroke-linejoin="round"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+  auge: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+} as const;
+
+function ikon(name: keyof typeof PFADE, klasse = "ikon"): string {
+  return `<svg class="${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">${PFADE[name]}</svg>`;
+}
+
 // ---------- Zustand ----------
 
 let katalog: Katalog;
@@ -62,8 +86,13 @@ let werkNachId = new Map<string, Werk>();
 let zustand: Zustand = laden();
 const echtHeute = heuteEcht();
 let aufraeumen: (() => void)[] = [];
+/** Woher Watch geöffnet wurde: dorthin führt «Zurück» */
+let herkunft = "";
+/** Zuletzt geöffnetes Werk: seine Kachel wächst beim Zurückgehen wieder aus dem Player */
+let zuletztGeoeffnet = "";
 
 const app = document.getElementById("app")!;
+const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function person(): Person {
   return personFinden(zustand.personId);
@@ -78,12 +107,20 @@ function aendern(neu: Partial<Zustand>) {
   speichern(zustand);
 }
 
-function kategorienText(w: Werk): string {
-  return w.kategorien.map((k) => katalog.kategorien[k] ?? k).join(", ");
+const kategorienText = (w: Werk) => w.kategorien.map((k) => katalog.kategorien[k] ?? k).join(", ");
+const spracheText = (code: string) => katalog.sprachen[code] ?? code;
+const listeVon = (feld: "gemerkt" | "angesehen" | "gefolgt") => zustand[feld][person().id] ?? [];
+const istGemerkt = (id: string) => listeVon("gemerkt").includes(id);
+const istAngesehen = (id: string) => listeVon("angesehen").includes(id);
+const folgtCreator = (creatorId: string) => listeVon("gefolgt").includes(creatorId);
+
+function listeUmschalten(feld: "gemerkt" | "gefolgt", id: string) {
+  aendern({ [feld]: { ...zustand[feld], [person().id]: umschalten(listeVon(feld), id) } });
 }
 
-function spracheText(code: string): string {
-  return katalog.sprachen[code] ?? code;
+function alsAngesehen(id: string) {
+  if (istAngesehen(id)) return;
+  aendern({ angesehen: { ...zustand.angesehen, [person().id]: [...listeVon("angesehen"), id] } });
 }
 
 /** Berechnet die heutige Ausgabe der Person und hält sie im Verlauf fest. */
@@ -98,107 +135,195 @@ function heutigeAusgabe(): Tagesausgabe {
   return t;
 }
 
-function istGemerkt(id: string): boolean {
-  return (zustand.gemerkt[person().id] ?? []).includes(id);
-}
+// ---------- Meldung mit Rückgängig ----------
 
-function merkenUmschalten(id: string) {
-  const liste = zustand.gemerkt[person().id] ?? [];
-  const neu = liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id];
-  aendern({ gemerkt: { ...zustand.gemerkt, [person().id]: neu } });
+let meldungZeit = 0;
+function melden(text: string, rueckgaengig?: () => void) {
+  const ort = document.getElementById("meldung")!;
+  ort.innerHTML = `<div class="meldung-innen"><span>${esc(text)}</span>${rueckgaengig ? '<button type="button">Rückgängig</button>' : ""}</div>`;
+  ort.classList.add("sichtbar");
+  ort.querySelector("button")?.addEventListener("click", () => {
+    rueckgaengig!();
+    ort.classList.remove("sichtbar");
+  });
+  clearTimeout(meldungZeit);
+  meldungZeit = window.setTimeout(() => ort.classList.remove("sichtbar"), 4500);
 }
 
 // ---------- Gemeinsame Teile ----------
 
+const BEREICHE = [
+  { ziel: "", text: "Ausgabe", ikon: "ausgabe" },
+  { ziel: "bibliothek", text: "Bibliothek", ikon: "bibliothek" },
+  { ziel: "transparenz", text: "Transparenz", ikon: "transparenz" },
+] as const;
+
 function kopf(aktiv: string): string {
-  const knoepfe = PERSONEN.map(
-    (p) =>
-      `<button type="button" class="person${p.id === zustand.personId ? " aktiv" : ""}" data-person="${p.id}" aria-pressed="${p.id === zustand.personId}">${esc(p.name)}</button>`,
-  ).join("");
-  const link = (ziel: string, text: string) =>
-    `<a href="#/${ziel}"${aktiv === ziel ? ' aria-current="page"' : ""}>${text}</a>`;
+  const p = person();
   return `
     <header class="kopf">
-      <div class="zeile">
+      <div class="kopf-innen">
         <a class="marke" href="#/">Social TV</a>
         <nav class="menue" aria-label="Bereiche">
-          ${link("", "Ausgabe")}${link("gemerkt", "Gemerkt")}${link("transparenz", "Transparenz")}
+          ${BEREICHE.map((b) => `<a href="#/${b.ziel}"${aktiv === b.ziel ? ' aria-current="page"' : ""}>${b.text}</a>`).join("")}
         </nav>
+        <button type="button" class="profil" id="profil" aria-haspopup="dialog"
+          aria-label="Ansehen als ${esc(p.name)}. Personen und Werkzeuge für Interviews">${esc(p.name[0])}</button>
       </div>
-      <div class="personen" role="group" aria-label="Beispielperson wählen">
-        <span class="personen-titel">Ansehen als</span>${knoepfe}
-      </div>
-      <p class="filter">${esc(person().beschreibung)}</p>
     </header>`;
 }
 
-function personenVerbinden() {
-  for (const b of app.querySelectorAll<HTMLButtonElement>("[data-person]")) {
-    b.addEventListener("click", () => {
-      aendern({ personId: b.dataset.person! });
-      zeichnen();
+function tabs(aktiv: string): string {
+  return `
+    <nav class="tabs" aria-label="Bereiche">
+      ${BEREICHE.map((b) => `<a href="#/${b.ziel}"${aktiv === b.ziel ? ' aria-current="page"' : ""}>${ikon(b.ikon)}<span>${b.text}</span></a>`).join("")}
+    </nav>`;
+}
+
+function prototypHinweis(): string {
+  return `<p class="prototyp-hinweis">Prototyp für Gespräche, nicht die fertige App.${
+    werke.some((w) => w.platzhalter) ? " Die Werke sind frei lizenzierte Platzhalter." : ""
+  }</p>`;
+}
+
+/** Nach jedem Zeichnen: Kopf, Ruhebilder, Übergänge */
+function verbinden() {
+  app.querySelector("#profil")?.addEventListener("click", blattOeffnen);
+  for (const bild of app.querySelectorAll<HTMLImageElement>("img.ruhebild, img.poster, .vorschau img")) {
+    if (bild.complete && bild.naturalWidth) bild.classList.add("geladen");
+    else bild.addEventListener("load", () => bild.classList.add("geladen"), { once: true });
+  }
+  // Wer ein Werk öffnet, nimmt seine Kachel mit in den Player (View Transitions, wo vorhanden).
+  for (const link of app.querySelectorAll<HTMLAnchorElement>("a[data-oeffnet]")) {
+    link.addEventListener("click", (e) => {
+      if (e.defaultPrevented) return;
+      for (const k of app.querySelectorAll<HTMLElement>(".kachel")) k.style.viewTransitionName = "";
+      const kachel = link.closest(".karte")?.querySelector<HTMLElement>(".kachel");
+      if (kachel) kachel.style.viewTransitionName = "buehne";
+      zuletztGeoeffnet = link.dataset.oeffnet!;
     });
   }
 }
 
-function prototypHinweis(): string {
-  return `<p class="prototyp-hinweis">Prototyp für Gespräche, nicht die fertige App. ${
-    werke.some((w) => w.platzhalter) ? "Die Werke sind frei lizenzierte Platzhalter." : ""
-  }</p>`;
+// ---------- Blatt: Ansehen als, Interview ----------
+
+function blattOeffnen() {
+  const p = person();
+  const dialog = document.createElement("dialog");
+  dialog.className = "blatt";
+  dialog.setAttribute("aria-labelledby", "blatt-titel");
+  dialog.innerHTML = `
+    <div class="blatt-innen">
+      <div class="griff" aria-hidden="true"></div>
+      <div class="blatt-kopf">
+        <h2 id="blatt-titel">Ansehen als</h2>
+        <button type="button" class="symbolknopf" id="blatt-zu" aria-label="Schliessen">${ikon("zu")}</button>
+      </div>
+      <p class="leise" style="margin:0.25rem 0 0.5rem">Beispielpersonen für Interviews. Jede hat nur ihre eigenen Filter, sonst weiss die Ziehung nichts über sie.</p>
+      <ul class="personenwahl">
+        ${PERSONEN.map((x) => `
+          <li><label>
+            <input type="radio" name="person" value="${x.id}"${x.id === p.id ? " checked" : ""}>
+            <span class="initiale" aria-hidden="true">${esc(x.name[0])}</span>
+            <span class="wer"><span class="name">${esc(x.name)}</span><span class="filtertext">${esc(x.beschreibung)}</span></span>
+            ${ikon("haken", "ikon haken")}
+          </label></li>`).join("")}
+      </ul>
+      <p class="ueberzeile">Interview</p>
+      <div class="blatt-zeile">
+        <span>Tag <span class="wert">· ${zustand.tagVersatz ? `${esc(datumKurz(datum()))}, vorgespult` : "heute"}</span></span>
+        <button type="button" class="knopf klein" id="blatt-tag">Einen Tag weiter</button>
+      </div>
+      <a class="blatt-zeile blatt-link" href="#/werkzeuge"><span>Alle Werkzeuge</span><span class="wert">Teaser, Kachelformat, Wochengrenze ${ikon("weiter")}</span></a>
+    </div>`;
+  document.body.append(dialog);
+  const schliessen = () => dialog.close();
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) schliessen(); });
+  dialog.querySelector("#blatt-zu")!.addEventListener("click", schliessen);
+  dialog.querySelector(".blatt-link")!.addEventListener("click", schliessen);
+  dialog.querySelector("#blatt-tag")!.addEventListener("click", () => {
+    aendern({ tagVersatz: zustand.tagVersatz + 1 });
+    schliessen();
+    zeichnenMitUebergang();
+    melden(`Vorgespult auf ${datumLang(datum())}`);
+  });
+  for (const r of dialog.querySelectorAll<HTMLInputElement>('input[name="person"]')) {
+    r.addEventListener("change", () => {
+      aendern({ personId: r.value });
+      schliessen();
+      zeichnenMitUebergang();
+      melden(`Du siehst jetzt die Ausgabe von ${person().name}`);
+    });
+  }
+  dialog.showModal();
 }
 
 // ---------- Discover ----------
 
-function kachel(w: Werk, platz: number): string {
-  // Ruhebild und Teaser stammen aus derselben Datei-Familie: Das Standbild ist das erste volle Bild des Teasers.
-  const video = w.teaser
+function kachel(w: Werk): string {
+  const ziel = `#/werk/${encodeURIComponent(w.id)}`;
+  const medien = w.teaser
     ? `<img class="ruhebild" src="${esc(w.standbild ?? "")}" alt="" loading="lazy" decoding="async">
-       <video class="teaser" src="${esc(w.teaser)}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>`
+       <video class="teaser" src="${esc(w.teaser)}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+       <span class="marke-teaser">${ikon("play")}Teaser</span>
+       <span class="fortschritt" aria-hidden="true"></span>`
     : "";
+  const meta = [kategorienText(w)].filter(Boolean).map(esc);
+  if (istAngesehen(w.id)) meta.unshift(`<span class="angesehen">${ikon("auge")}Angesehen</span>`);
+  const name = w.id === zuletztGeoeffnet ? ' style="view-transition-name:buehne"' : "";
   return `
-    <li class="karte" data-werk="${esc(w.id)}" style="--i:${platz}">
-      <a class="kachel" href="#/werk/${encodeURIComponent(w.id)}" aria-label="${esc(w.titel)} ansehen">
-        <span class="kachel-titel">${esc(w.titel)}</span>
-        ${video}
+    <li class="karte" data-werk="${esc(w.id)}">
+      <a class="kachel" href="${ziel}" data-oeffnet="${esc(w.id)}" aria-label="${esc(w.titel)} von ${esc(w.creator)}"${name}>
+        <span class="kachel-titel" aria-hidden="true">${esc(w.titel)}</span>
+        ${medien}
+        ${w.dauer ? `<span class="marke-dauer">${esc(dauerText(w.dauer))}</span>` : ""}
       </a>
-      <a class="karte-text" href="#/werk/${encodeURIComponent(w.id)}">
+      <a class="karte-text" href="${ziel}" data-oeffnet="${esc(w.id)}" tabindex="-1">
         <span class="titel">${esc(w.titel)}</span>
-        <span class="creator">${esc(w.creator)}</span>
-        <span class="meta">${[dauerText(w.dauer), kategorienText(w)].filter(Boolean).map(esc).join(" · ")}</span>
+        <span class="meta">${[esc(w.creator), ...meta].join(" · ")}</span>
       </a>
     </li>`;
 }
 
 function discover() {
   const t = heutigeAusgabe();
+  const p = person();
   const ids = t.ausgabe.beitragIds;
   const voll = ids.length === t.konfig.ausgabeGroesse;
+  const wochentag = datumFormat(datum(), { weekday: "long" });
+  const tagMonat = datumFormat(datum(), { day: "numeric", month: "long" });
+
   const ende = ids.length === 0
-    ? `<p>Für deine Filter gibt es heute keine neuen Werke.</p>`
+    ? `<h2>Heute gibt es nichts Neues für dich.</h2><p>Zu deinen Filtern passt heute kein Werk, das du nicht schon gesehen hast. Morgen gibt es eine neue Ausgabe.</p>`
     : voll
-      ? `<p>Das war die heutige Ausgabe.</p>`
-      : `<p>Das war die heutige Ausgabe.</p><p class="leise">Heute passten nur so viele Werke zu deinen Filtern. Die Ausgabe wird nie mit Wiederholungen aufgefüllt.</p>`;
+      ? `<h2>Das war die heutige Ausgabe.</h2><p>Morgen liegt eine neue für dich bereit.</p>`
+      : `<h2>Das war die heutige Ausgabe.</h2><p>Heute passten nur so viele Werke zu deinen Filtern. Die Ausgabe wird nie mit Wiederholungen aufgefüllt. Morgen gibt es eine neue.</p>`;
 
   app.innerHTML = `
     ${kopf("")}
-    <main class="discover">
+    <main class="seite mit-tabs" id="inhalt">
       <div class="ausgabe-kopf">
-        <h1>${esc(datumLang(datum()))}</h1>
-        <p class="leise">Deine Ausgabe, fair gezogen. <a href="#/transparenz">Wie?</a></p>
+        <p class="tag">${esc(wochentag)}${zustand.tagVersatz ? " · vorgespult" : ""}</p>
+        <h1>${esc(tagMonat)}</h1>
+        <p>Die Ausgabe für ${esc(p.name)}, fair gezogen. <a href="#/transparenz">Wie?</a></p>
       </div>
-      <ol class="raster${zustand.kachelformat === "4:5" ? " format-4-5" : ""}" aria-label="Tagesausgabe">
-        ${ids.map((id, i) => kachel(werkNachId.get(id)!, i)).join("")}
+      <h2 class="nur-vorleser">Tagesausgabe, ${ids.length} Werke</h2>
+      <ol class="raster${zustand.kachelformat === "4:5" ? " format-4-5" : ""}">
+        ${ids.map((id) => kachel(werkNachId.get(id)!)).join("")}
       </ol>
       <section class="ende" aria-label="Ende der Ausgabe">
+        ${ikon("mond")}
         ${ende}
-        <p class="leise">Morgen gibt es eine neue.</p>
+        <div class="knopfreihe">
+          <a class="knopf haupt" href="#/bibliothek">Zur Bibliothek</a>
+          <a class="knopf" href="#/transparenz">Wie wurde heute gezogen?</a>
+        </div>
       </section>
-      <footer class="fuss">
-        ${prototypHinweis()}
-        <p><a href="#/werkzeuge">Werkzeuge für Interviews</a></p>
-      </footer>
-    </main>`;
-  personenVerbinden();
+      <footer class="fuss">${prototypHinweis()}</footer>
+    </main>
+    ${tabs("")}`;
+  verbinden();
   teaserVerbinden();
 }
 
@@ -211,24 +336,24 @@ function discover() {
  * Bei «Bewegung reduzieren» laufen Teaser nie von selbst, auch nicht beim Darüberfahren.
  */
 function teaserVerbinden() {
-  const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const modus = ruhig ? "tippen" : zustand.teaserModus;
+  const modus = ruhig() ? "tippen" : zustand.teaserModus;
   const beimDarueberfahren = modus === "zeigen" && maus;
   const automatisch = modus === "automatisch";
   const karten = [...app.querySelectorAll<HTMLElement>(".karte")].filter((k) => k.querySelector("video.teaser"));
   const videoVon = (karte: Element) => karte.querySelector<HTMLVideoElement>("video.teaser")!;
 
   const anhalten = (karte: Element) => {
-    const video = videoVon(karte);
-    video.pause();
+    videoVon(karte).pause();
     karte.classList.remove("spielt");
   };
-  const abspielen = (karte: Element) => {
+  const abspielen = (karte: HTMLElement) => {
     // Es läuft immer höchstens ein Teaser.
     for (const andere of karten) if (andere !== karte && andere.classList.contains("spielt")) anhalten(andere);
     const video = videoVon(karte);
     video.preload = "auto";
+    karte.classList.remove("spielt");
+    void karte.offsetWidth; // Fortschrittsstrich von vorne beginnen
     karte.classList.add("spielt");
     video.currentTime = 0;
     video.play().catch(() => karte.classList.remove("spielt"));
@@ -236,6 +361,7 @@ function teaserVerbinden() {
 
   for (const karte of karten) {
     const video = videoVon(karte);
+    video.addEventListener("loadedmetadata", () => karte.style.setProperty("--laenge", `${video.duration}s`));
     video.addEventListener("ended", () => {
       karte.classList.remove("spielt");
       karte.classList.add("gespielt");
@@ -274,7 +400,7 @@ function teaserVerbinden() {
     (eintraege) => {
       for (const e of eintraege) {
         if (!e.isIntersecting) continue;
-        if (!e.target.classList.contains("gespielt")) abspielen(e.target);
+        if (!e.target.classList.contains("gespielt")) abspielen(e.target as HTMLElement);
         beobachter.unobserve(e.target);
       }
     },
@@ -286,56 +412,114 @@ function teaserVerbinden() {
 
 // ---------- Watch ----------
 
+const HERKUNFT_TEXT: Record<string, string> = { "": "Ausgabe", bibliothek: "Bibliothek", transparenz: "Transparenz" };
+
 function watch(id: string) {
   const w = werkNachId.get(id);
+  const zurueckZiel = `#/${herkunft}`;
+  const zurueckText = HERKUNFT_TEXT[herkunft] ?? "Ausgabe";
   if (!w) {
-    app.innerHTML = `${kopf("")}<main class="schmal"><p>Dieses Werk gibt es im Katalog nicht.</p><p><a href="#/">Zurück zur Ausgabe</a></p></main>`;
-    personenVerbinden();
+    app.innerHTML = `${kopf("")}<main class="schmal mit-tabs"><div class="ausgabe-kopf"><h1>Nicht gefunden</h1><p>Dieses Werk gibt es im Katalog nicht.</p></div><p><a class="knopf" href="#/">Zur Ausgabe</a></p></main>${tabs("")}`;
+    verbinden();
     return;
   }
+  alsAngesehen(w.id);
+  zuletztGeoeffnet = w.id;
   const quelle = quellenName(w.quelle);
+  const hoch = w.format === "hoch";
+  const poster = w.standbild ? `<img class="poster" src="${esc(w.standbild)}" alt="">` : "";
+  const merkenKnopf = `<button type="button" class="knopf haupt merken">${ikon("merken")}<span></span></button>`;
+
   app.innerHTML = `
-    <main class="watch">
-      <p class="zurueck"><a href="#/">← Zurück zur Ausgabe</a></p>
-      <div class="buehne ${w.format === "hoch" ? "hoch" : "quer"}">
-        <iframe src="${esc(einbettungsAdresse(w))}" title="${esc(w.titel)}"
+    <div class="watch-leiste">
+      <a class="zurueck" href="${zurueckZiel}">${ikon("zurueck")}${esc(zurueckText)}</a>
+      <button type="button" class="symbolknopf" id="teilen" aria-label="Teilen">${ikon("teilen")}</button>
+    </div>
+    <main class="watch" id="inhalt">
+      <div class="buehne ${hoch ? "hoch" : "quer"}">
+        ${hoch ? `<div class="poster-rahmen">${poster}</div>` : poster}
+        <iframe src="${esc(einbettungsAdresse(w))}" title="${esc(w.titel)}, Wiedergabe über ${quelle}"
           allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen
           referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <div class="nach-dem-video" hidden>
           <p class="still">Ende.</p>
           <div class="aktionen">
-            <button type="button" class="merken"></button>
-            <a class="knopf" href="#/">Zurück zur Ausgabe</a>
+            ${merkenKnopf}
+            <a class="knopf" href="${zurueckZiel}">Zurück zur ${esc(zurueckText)}</a>
           </div>
         </div>
       </div>
-      <p class="quelle">Wiedergabe über ${quelle} · <a href="${esc(w.link)}" target="_blank" rel="noopener">bei ${quelle} öffnen</a></p>
+      <p class="quelle">Wiedergabe über ${quelle} · <a href="${esc(w.link)}" target="_blank" rel="noopener">dort öffnen</a></p>
       <h1>${esc(w.titel)}</h1>
-      <p class="creator">${esc(w.creator)}</p>
       <p class="meta">${[dauerText(w.dauer), kategorienText(w), spracheText(w.sprache)].filter(Boolean).map(esc).join(" · ")}</p>
+      <div class="creator-zeile">
+        <div class="creator-name"><span class="initiale" aria-hidden="true">${esc(w.creator[0]?.toUpperCase() ?? "")}</span><span>${esc(w.creator)}</span></div>
+        <button type="button" class="knopf klein folgen"></button>
+      </div>
       <div class="aktionen unten">
-        <button type="button" class="merken"></button>
-        <a class="knopf" href="#/">Zurück</a>
+        ${merkenKnopf}
+        <a class="knopf" href="${zurueckZiel}">Zurück zur ${esc(zurueckText)}</a>
       </div>
       ${w.platzhalter ? `<p class="lizenz">Platzhalter für den Prototyp. ${esc(w.quellenangabe ?? "")}${w.lizenz ? `, Lizenz ${esc(w.lizenz)}` : ""}.</p>` : ""}
     </main>`;
+  verbinden();
 
+  // Merken
   const merkenKnoepfe = app.querySelectorAll<HTMLButtonElement>("button.merken");
   const merkenZeigen = () => {
     for (const b of merkenKnoepfe) {
-      b.textContent = istGemerkt(w.id) ? "Gemerkt ✓" : "Merken";
+      b.querySelector("span")!.textContent = istGemerkt(w.id) ? "Gemerkt" : "Merken";
       b.setAttribute("aria-pressed", String(istGemerkt(w.id)));
     }
   };
-  merkenZeigen();
-  for (const b of merkenKnoepfe) {
-    b.addEventListener("click", () => {
-      merkenUmschalten(w.id);
+  const merken = () => {
+    listeUmschalten("gemerkt", w.id);
+    merkenZeigen();
+    melden(istGemerkt(w.id) ? "Gemerkt. Du findest es in der Bibliothek." : "Nicht mehr gemerkt", () => {
+      listeUmschalten("gemerkt", w.id);
       merkenZeigen();
     });
-  }
+  };
+  merkenZeigen();
+  for (const b of merkenKnoepfe) b.addEventListener("click", merken);
+
+  // F4: privat folgen, ohne Zahlen
+  const folgenKnopf = app.querySelector<HTMLButtonElement>("button.folgen")!;
+  const folgenZeigen = () => {
+    const ja = folgtCreator(w.creatorId);
+    folgenKnopf.textContent = ja ? "Du folgst" : "Folgen";
+    folgenKnopf.setAttribute("aria-pressed", String(ja));
+  };
+  folgenZeigen();
+  folgenKnopf.addEventListener("click", () => {
+    listeUmschalten("gefolgt", w.creatorId);
+    folgenZeigen();
+    const rueckgaengig = () => { listeUmschalten("gefolgt", w.creatorId); folgenZeigen(); };
+    melden(
+      folgtCreator(w.creatorId)
+        ? `Du folgst ${w.creator}. Neue Werke erscheinen in deiner Bibliothek.`
+        : `Du folgst ${w.creator} nicht mehr.`,
+      rueckgaengig,
+    );
+  });
+
+  // Teilen: Teilen-Menü des Geräts, sonst Link kopieren
+  app.querySelector("#teilen")!.addEventListener("click", async () => {
+    const daten = { title: w.titel, text: `${w.titel} von ${w.creator}`, url: location.href };
+    if (navigator.share) {
+      try { await navigator.share(daten); } catch { /* abgebrochen */ }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(location.href);
+      melden("Link kopiert");
+    } catch {
+      melden("Kopieren ging nicht. Der Link steht in der Adresszeile.");
+    }
+  });
 
   const iframe = app.querySelector("iframe")!;
+  iframe.addEventListener("load", () => iframe.classList.add("bereit"), { once: true });
   const nachher = app.querySelector<HTMLElement>(".nach-dem-video")!;
   aufraeumen.push(
     endeBeobachten(iframe, w.quelle, () => {
@@ -347,22 +531,69 @@ function watch(id: string) {
   );
 }
 
-// ---------- Gemerkt ----------
+// ---------- Bibliothek ----------
 
-function gemerkt() {
-  const ids = (zustand.gemerkt[person().id] ?? []).filter((id) => werkNachId.has(id));
+function zeile(w: Werk, unter: string, entfernen?: string): string {
+  return `
+    <li class="zeile" data-werk="${esc(w.id)}">
+      <a href="#/werk/${encodeURIComponent(w.id)}">
+        <span class="vorschau">${w.standbild ? `<img src="${esc(w.standbild)}" alt="" loading="lazy" decoding="async">` : ""}${w.dauer ? `<span class="marke-dauer">${esc(dauerText(w.dauer))}</span>` : ""}</span>
+        <span class="text"><span class="titel">${esc(w.titel)}</span><span class="unter">${unter}</span></span>
+      </a>
+      ${entfernen ? `<button type="button" class="symbolknopf" data-entfernen="${esc(w.id)}" aria-label="${esc(entfernen)}">${ikon("zu")}</button>` : ""}
+    </li>`;
+}
+
+function bibliothek() {
+  const p = person();
+  const gefolgt = listeVon("gefolgt");
+  const creatorName = new Map(werke.map((w) => [w.creatorId, w.creator]));
+  const neu = neuVonGefolgten(werke, gefolgt, datum());
+  const gemerkt = listeVon("gemerkt").filter((id) => werkNachId.has(id)).map((id) => werkNachId.get(id)!).reverse();
+
+  const gefolgtTeil = gefolgt.length === 0
+    ? `<div class="leer"><p>Folge Creators auf der Seite eines Werks. Ihre neuen Werke erscheinen dann hier, nicht in der Ausgabe. Niemand sieht, wem du folgst, auch die Creators nicht.</p></div>`
+    : `${neu.length
+        ? `<ul class="zeilen">${neu.map((w) => zeile(w, `${esc(w.creator)} · ${esc(vorTagen(w.datum, datum()))}`)).join("")}</ul>`
+        : `<div class="leer"><p>In den letzten ${NEU_IN_BIBLIOTHEK_TAGE} Tagen kam von ihnen nichts Neues.</p></div>`}
+      <p class="ueberzeile" style="margin-top:1.5rem">Du folgst</p>
+      <ul class="chips">${gefolgt.map((c) => `<li class="chip">${esc(creatorName.get(c) ?? c)}<button type="button" data-entfolgen="${esc(c)}" aria-label="${esc(creatorName.get(c) ?? c)} nicht mehr folgen">${ikon("zu")}</button></li>`).join("")}</ul>`;
+
   app.innerHTML = `
-    ${kopf("gemerkt")}
-    <main class="schmal">
-      <h1>Gemerkt</h1>
-      ${ids.length === 0
-        ? `<p class="leise">Noch nichts gemerkt. Merken kannst du ein Werk auf seiner Seite.</p>`
-        : `<ul class="liste">${ids.map((id) => {
-            const w = werkNachId.get(id)!;
-            return `<li><a href="#/werk/${encodeURIComponent(id)}"><span class="titel">${esc(w.titel)}</span><span class="creator">${esc(w.creator)} · ${esc(dauerText(w.dauer))}</span></a></li>`;
-          }).join("")}</ul>`}
-    </main>`;
-  personenVerbinden();
+    ${kopf("bibliothek")}
+    <main class="schmal bibliothek mit-tabs" id="inhalt">
+      <div class="ausgabe-kopf">
+        <p class="tag">Für ${esc(p.name)}</p>
+        <h1>Bibliothek</h1>
+        <p>Nur für dich sichtbar. Was du merkst und wem du folgst, beeinflusst die Ausgabe nicht.</p>
+      </div>
+      <h2>Neu von Creators, denen du folgst</h2>
+      ${gefolgtTeil}
+      <h2>Gemerkt</h2>
+      ${gemerkt.length
+        ? `<ul class="zeilen">${gemerkt.map((w) => zeile(w, esc(w.creator), `${w.titel} aus Gemerkt entfernen`)).join("")}</ul>`
+        : `<div class="leer"><p>Noch nichts gemerkt. Merken kannst du ein Werk auf seiner Seite.</p></div>`}
+      <footer class="fuss">${prototypHinweis()}</footer>
+    </main>
+    ${tabs("bibliothek")}`;
+  verbinden();
+
+  for (const b of app.querySelectorAll<HTMLButtonElement>("[data-entfernen]")) {
+    b.addEventListener("click", () => {
+      const id = b.dataset.entfernen!;
+      listeUmschalten("gemerkt", id);
+      zeichnen();
+      melden("Aus Gemerkt entfernt", () => { listeUmschalten("gemerkt", id); zeichnen(); });
+    });
+  }
+  for (const b of app.querySelectorAll<HTMLButtonElement>("[data-entfolgen]")) {
+    b.addEventListener("click", () => {
+      const c = b.dataset.entfolgen!;
+      listeUmschalten("gefolgt", c);
+      zeichnen();
+      melden(`Du folgst ${creatorName.get(c) ?? c} nicht mehr`, () => { listeUmschalten("gefolgt", c); zeichnen(); });
+    });
+  }
 }
 
 // ---------- Transparenz ----------
@@ -402,9 +633,12 @@ function transparenz() {
 
   app.innerHTML = `
     ${kopf("transparenz")}
-    <main class="schmal transparenz">
-      <h1>So wurde deine Ausgabe gezogen</h1>
-      <p>Niemand hat diese Ausgabe ausgewählt, auch kein Algorithmus, der dich beobachtet. Sie ist eine Ziehung nach öffentlichen Regeln. Die Ziehung kennt von jedem Werk nur vier Dinge: Alter, Kategorie, Sprache und wie oft sein Teaser schon gezeigt wurde. Klicks, Wiedergabezeit, Merken oder Likes kennt sie nicht.</p>
+    <main class="schmal transparenz mit-tabs" id="inhalt">
+      <div class="ausgabe-kopf">
+        <p class="tag">Für ${esc(p.name)}</p>
+        <h1>So wurde deine Ausgabe gezogen</h1>
+      </div>
+      <p>Niemand hat diese Ausgabe ausgewählt, auch kein Algorithmus, der dich beobachtet. Sie ist eine Ziehung nach öffentlichen Regeln. Die Ziehung kennt von jedem Werk nur vier Dinge: Alter, Kategorie, Sprache und wie oft sein Teaser schon gezeigt wurde. Klicks, Wiedergabezeit, Merken, Folgen oder Likes kennt sie nicht.</p>
 
       <h2>Die Regeln</h2>
       <ol class="regeln">
@@ -421,15 +655,16 @@ function transparenz() {
       <p class="hash" aria-label="Fingerabdruck des Tagesseeds">${esc(t.seedHash)}</p>
       <p>Diese Zeichenfolge stand fest, bevor gezogen wurde. Nach Tagesende wird der Seed selbst veröffentlicht. Dann kann jede Person nachrechnen, dass ihre Ausgabe genau aus diesem Seed und den Regeln folgt. So kann niemand eine Ziehung nachträglich verändern.</p>
       <p class="leise">Im Prototyp gibt es keinen Server, der ein Geheimnis hüten könnte. Der Seed ist deshalb schon offen: «${esc(tagesSeed(datum()))}». Im echten Betrieb bleibt er bis Tagesende geheim.</p>
-      <p><button type="button" class="knopf" id="nachrechnen">Selbst nachrechnen</button></p>
+      <p><button type="button" class="knopf haupt" id="nachrechnen">Selbst nachrechnen</button></p>
       <p id="pruefung" class="pruefung" aria-live="polite"></p>
 
       <h2>Das Protokoll deiner Ausgabe</h2>
       <p class="leise">${esc(datumLang(datum()))} · für ${esc(p.name)} · Pools heute für alle gleich: Neu ${t.poolGroessen.neu}, Wenig gezeigt ${t.poolGroessen.wenigGezeigt}, Archiv ${t.poolGroessen.archiv}, Zufall ${t.poolGroessen.zufall} Werke</p>
       ${zeilen ? `<ol class="protokoll">${zeilen}</ol>` : `<p>Heute gab es keine Ziehung, weil kein Werk zu deinen Filtern passte.</p>`}
-      ${prototypHinweis()}
-    </main>`;
-  personenVerbinden();
+      <footer class="fuss">${prototypHinweis()}</footer>
+    </main>
+    ${tabs("transparenz")}`;
+  verbinden();
 
   app.querySelector("#nachrechnen")!.addEventListener("click", () => {
     const r = nachrechnen(t, werke);
@@ -459,9 +694,12 @@ function werkzeuge() {
 
   app.innerHTML = `
     ${kopf("werkzeuge")}
-    <main class="schmal werkzeuge">
-      <h1>Werkzeuge für Interviews</h1>
-      <p class="leise">Diese Seite gehört nicht zur App. Sie hilft, offene Entscheidungen im Gespräch zu vergleichen.</p>
+    <main class="schmal werkzeuge mit-tabs" id="inhalt">
+      <div class="ausgabe-kopf">
+        <p class="tag">Nur für Interviews</p>
+        <h1>Werkzeuge</h1>
+        <p>Diese Seite gehört nicht zur App. Sie hilft, offene Entscheidungen im Gespräch zu vergleichen.</p>
+      </div>
 
       <h2>Tag</h2>
       <p>Angezeigt wird: <strong>${esc(datumLang(datum()))}</strong>${zustand.tagVersatz ? ` (heute + ${zustand.tagVersatz} ${zustand.tagVersatz === 1 ? "Tag" : "Tage"})` : ""}.</p>
@@ -509,8 +747,9 @@ function werkzeuge() {
         </table>
       </div>
       <p class="leise">Die Simulation verändert den echten Verlauf nicht. Ohne Grenze füllen Creators mit vielen Werken die Lücken, sobald die Werke der anderen gesehen sind. Mit Grenze wird die Ausgabe dann eher kürzer.</p>
-    </main>`;
-  personenVerbinden();
+    </main>
+    ${tabs("werkzeuge")}`;
+  verbinden();
 
   app.querySelector("#tag-weiter")!.addEventListener("click", () => {
     aendern({ tagVersatz: zustand.tagVersatz + 1 });
@@ -524,6 +763,7 @@ function werkzeuge() {
     zustand = zuruecksetzen(zustand);
     speichern(zustand);
     zeichnen();
+    melden("Verlauf gelöscht");
   });
   app.querySelector<HTMLSelectElement>("#teaser-modus")!.addEventListener("change", (e) => {
     aendern({ teaserModus: (e.target as HTMLSelectElement).value as Zustand["teaserModus"] });
@@ -539,26 +779,47 @@ function werkzeuge() {
 
 // ---------- Navigation ----------
 
+function pfadJetzt(): string {
+  const pfad = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  return pfad === "gemerkt" ? "bibliothek" : pfad;
+}
+
 function zeichnen() {
   for (const f of aufraeumen) f();
   aufraeumen = [];
-  const pfad = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const pfad = pfadJetzt();
   const [bereich, rest] = [pfad.split("/")[0], pfad.split("/").slice(1).join("/")];
   if (bereich === "werk") watch(rest);
   else if (bereich === "transparenz") transparenz();
-  else if (bereich === "gemerkt") gemerkt();
+  else if (bereich === "bibliothek") bibliothek();
   else if (bereich === "werkzeuge") werkzeuge();
   else discover();
-  document.title = bereich === "werk" && werkNachId.get(rest) ? `${werkNachId.get(rest)!.titel} · Social TV` : "Social TV · Tagesausgabe";
+  const titel: Record<string, string> = { bibliothek: "Bibliothek", transparenz: "Transparenz", werkzeuge: "Werkzeuge" };
+  document.title = bereich === "werk" && werkNachId.get(rest)
+    ? `${werkNachId.get(rest)!.titel} · Social TV`
+    : `${titel[bereich] ?? "Tagesausgabe"} · Social TV`;
 }
 
-let letzterBereich = "";
+function zeichnenMitUebergang(nachher?: () => void) {
+  const fertig = () => { zeichnen(); nachher?.(); };
+  if (document.startViewTransition && !ruhig()) document.startViewTransition(fertig);
+  else fertig();
+}
+
+/** Scroll-Stand pro Ansicht: Nach «Zurück» steht man wieder bei der Kachel, die man geöffnet hat. */
+const scrollStand = new Map<string, number>();
+let pfadVorher = pfadJetzt();
+
 window.addEventListener("hashchange", () => {
-  zeichnen();
-  const bereich = location.hash.split("/")[1] ?? "";
-  // Zurück zur Ausgabe: an den Anfang, damit nichts wie ein Feed weiterläuft
-  if (bereich !== letzterBereich) window.scrollTo(0, 0);
-  letzterBereich = bereich;
+  const neu = pfadJetzt();
+  scrollStand.set(pfadVorher, window.scrollY);
+  const vonWerk = pfadVorher.startsWith("werk/");
+  if (!pfadVorher.startsWith("werk/")) herkunft = pfadVorher.split("/")[0];
+  pfadVorher = neu;
+  zeichnenMitUebergang(() => {
+    const ziel = vonWerk && !neu.startsWith("werk/") ? scrollStand.get(neu) ?? 0 : 0;
+    window.scrollTo(0, ziel);
+  });
 });
 
 async function start() {
@@ -570,8 +831,13 @@ async function start() {
     werkNachId = new Map(werke.map((w) => [w.id, w]));
     zeichnen();
   } catch (fehler) {
-    app.innerHTML = `<main class="schmal"><h1>Der Katalog lässt sich nicht laden</h1><p>${esc((fehler as Error).message)}</p></main>`;
+    app.innerHTML = `<main class="schmal"><div class="ausgabe-kopf"><h1>Der Katalog lässt sich nicht laden</h1><p>${esc((fehler as Error).message)}</p></div></main>`;
   }
+}
+
+// Installierbar und offline startbar. Der Service Worker zählt und sendet nichts.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* ohne Service Worker geht es auch */ });
 }
 
 start();
