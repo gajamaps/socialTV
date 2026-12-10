@@ -1,0 +1,219 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { STANDARD_KONFIGURATION } from "../../engine/src/index.ts";
+import { alsBeitrag, datumAufloesen, kennung, kennungAusLink, werkeAufbereiten } from "../app/katalog.ts";
+import type { Katalog, KatalogWerk } from "../app/katalog.ts";
+import { PERSONEN, personFinden } from "../app/personen.ts";
+import { einbettungsAdresse } from "../app/player.ts";
+import { anfrageBauen, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "../app/ziehung.ts";
+import type { Verlauf } from "../app/ziehung.ts";
+import { bauen } from "../werkzeuge/bauen.ts";
+import { formPruefen, titelPruefen } from "../werkzeuge/katalog-pruefen.ts";
+
+const HEUTE = "2026-12-10";
+const echterKatalog = JSON.parse(readFileSync(new URL("../katalog.json", import.meta.url), "utf8")) as Katalog;
+
+function werk(teil: Partial<KatalogWerk> & { titel: string; creator: string }): KatalogWerk {
+  return {
+    quelle: "vimeo",
+    link: `https://vimeo.com/${Math.abs(hash(teil.titel))}`,
+    kategorie: "dokumentation",
+    sprache: "de",
+    datum: "vor 3 Tagen",
+    teaserStart: 10,
+    ...teil,
+  };
+}
+function hash(t: string): number {
+  let h = 7;
+  for (const z of t) h = (h * 31 + z.charCodeAt(0)) | 0;
+  return h;
+}
+function testkatalog(werke: KatalogWerk[]): Katalog {
+  return { kategorien: { dokumentation: "Dokumentation", handwerk: "Handwerk" }, sprachen: { de: "Deutsch", zxx: "ohne Sprache" }, werke };
+}
+
+describe("Katalog", () => {
+  it("löst «vor N Tagen» relativ zum Bezugstag auf", () => {
+    assert.equal(datumAufloesen("vor 3 Tagen", HEUTE), "2026-12-07");
+    assert.equal(datumAufloesen("vor 1 Tag", HEUTE), "2026-12-09");
+    assert.equal(datumAufloesen("2026-11-01", HEUTE), "2026-11-01");
+    assert.throws(() => datumAufloesen("letzte Woche", HEUTE));
+  });
+
+  it("bildet Kennungen aus den Links", () => {
+    assert.equal(kennungAusLink("vimeo", "https://vimeo.com/26107229"), "vimeo-26107229");
+    assert.equal(kennungAusLink("peertube", "https://video.blender.org/w/8B5QmoLSS3mWJ4fmZZu3Ye"), "peertube-video-blender-org-8b5qmolss3mw");
+    assert.equal(kennung("Ländliche Entwicklung & Straße"), "landliche-entwicklung-strasse");
+  });
+
+  it("gibt der Engine nur die erlaubten Felder weiter, keine Titel, Links oder Lizenzen", () => {
+    const [w] = werkeAufbereiten(testkatalog([werk({ titel: "A", creator: "Anna", lizenz: "CC BY", teaser: "x.mp4" })]), HEUTE);
+    assert.deepEqual(Object.keys(alsBeitrag(w)).sort(), ["ausspielungen", "creatorId", "id", "kategorien", "sprache", "status", "veroeffentlichtAm"]);
+  });
+
+  it("erkennt doppelte Kennungen", () => {
+    const k = testkatalog([werk({ titel: "A", creator: "X", id: "a" }), werk({ titel: "B", creator: "Y", id: "a" })]);
+    assert.throws(() => werkeAufbereiten(k, HEUTE), /doppelt/);
+  });
+
+  it("zählt Werke mit gleichem Creator-Namen als einen Creator", () => {
+    const k = testkatalog([werk({ titel: "A", creator: "Blender Studio" }), werk({ titel: "B", creator: "Blender Studio" })]);
+    const [a, b] = werkeAufbereiten(k, HEUTE);
+    assert.equal(a.creatorId, b.creatorId);
+  });
+});
+
+describe("Katalog prüfen", () => {
+  it("setzt die Titelregeln um", () => {
+    assert.deepEqual(titelPruefen("Spring"), []);
+    assert.equal(titelPruefen("x".repeat(61)).length, 1);
+    assert.equal(titelPruefen("DAS beste Video").length, 1);
+    assert.equal(titelPruefen("Schön 🎬").length, 1);
+  });
+
+  it("lässt YouTube nicht zu (F15)", () => {
+    const k = testkatalog([werk({ titel: "A", creator: "X", link: "https://www.youtube.com/watch?v=abc" })]);
+    assert.ok(formPruefen(k).some((b) => b.art === "Fehler" && /YouTube/.test(b.text)));
+  });
+
+  it("verlangt bekannte Kategorien und Sprachen", () => {
+    const k = testkatalog([werk({ titel: "A", creator: "X", kategorie: "krimi", sprache: "xx" })]);
+    const texte = formPruefen(k).map((b) => b.text).join("\n");
+    assert.match(texte, /Kategorie «krimi»/);
+    assert.match(texte, /Sprache «xx»/);
+  });
+
+  it("der mitgelieferte Katalog hat keine Fehler und 20 bis 30 gekennzeichnete Platzhalter", () => {
+    const fehler = formPruefen(echterKatalog).filter((b) => b.art === "Fehler");
+    assert.deepEqual(fehler, []);
+    const platzhalter = echterKatalog.werke.filter((w) => w.platzhalter);
+    assert.ok(platzhalter.length >= 20 && platzhalter.length <= 30);
+    for (const w of platzhalter) assert.ok(w.lizenz && w.quellenangabe, w.titel);
+    assert.ok(echterKatalog.werke.every((w) => w.quelle === "vimeo" || w.quelle === "peertube"));
+  });
+});
+
+describe("Player", () => {
+  it("bettet Vimeo ohne Tracking, Titel und Byline ein", () => {
+    const a = new URL(einbettungsAdresse({ quelle: "vimeo", link: "https://vimeo.com/26107229" }));
+    assert.equal(a.origin + a.pathname, "https://player.vimeo.com/video/26107229");
+    assert.equal(a.searchParams.get("dnt"), "1");
+    assert.equal(a.searchParams.get("autoplay"), null);
+  });
+
+  it("übernimmt den Zugangscode nicht gelisteter Vimeo-Videos", () => {
+    const a = new URL(einbettungsAdresse({ quelle: "vimeo", link: "https://vimeo.com/123456/abcdef1234" }));
+    assert.equal(a.searchParams.get("h"), "abcdef1234");
+  });
+
+  it("bettet PeerTube mit Embed-API, ohne P2P und ohne Link zur Plattform ein", () => {
+    for (const link of [
+      "https://video.blender.org/w/8B5QmoLSS3mWJ4fmZZu3Ye",
+      "https://video.blender.org/videos/watch/8B5QmoLSS3mWJ4fmZZu3Ye",
+    ]) {
+      const a = new URL(einbettungsAdresse({ quelle: "peertube", link }));
+      assert.equal(a.origin + a.pathname, "https://video.blender.org/videos/embed/8B5QmoLSS3mWJ4fmZZu3Ye");
+      assert.equal(a.searchParams.get("api"), "1");
+      assert.equal(a.searchParams.get("p2p"), "0");
+      assert.equal(a.searchParams.get("peertubeLink"), "0");
+      assert.equal(a.searchParams.get("autoplay"), null);
+    }
+  });
+});
+
+describe("Tagesausgabe im Prototyp", () => {
+  const werke = werkeAufbereiten(echterKatalog, HEUTE);
+  const ruth = personFinden("ruth");
+
+  it("nutzt die echte Engine: höchstens 24 Teaser, jeder Creator höchstens einmal", () => {
+    const t = tagesausgabe(ruth, HEUTE, werke, {}, {});
+    assert.ok(t.ausgabe.beitragIds.length <= STANDARD_KONFIGURATION.ausgabeGroesse);
+    assert.ok(t.ausgabe.beitragIds.length >= 20, "der Platzhalter-Katalog füllt die Ausgabe fast");
+    const creators = t.ausgabe.beitragIds.map((id) => werke.find((w) => w.id === id)!.creatorId);
+    assert.equal(new Set(creators).size, creators.length);
+  });
+
+  it("gibt jeder Beispielperson eine andere Ausgabe", () => {
+    const ausgaben = PERSONEN.map((p) => tagesausgabe(p, HEUTE, werke, {}, {}).ausgabe.beitragIds.join());
+    assert.equal(new Set(ausgaben).size, PERSONEN.length);
+  });
+
+  it("hält sich an die Filter der Person (ausser Kategorien im Zufalls-Pool)", () => {
+    const lena = personFinden("lena");
+    const t = tagesausgabe(lena, HEUTE, werke, {}, {});
+    for (const z of t.ausgabe.protokoll) {
+      const w = werke.find((x) => x.id === z.beitragId)!;
+      assert.ok(lena.filter.sprachen!.includes(w.sprache), w.titel);
+      if (z.verwendeterPool !== "zufall") assert.ok(w.kategorien.some((k) => lena.filter.kategorien!.includes(k)), w.titel);
+    }
+  });
+
+  it("ist deterministisch und lässt sich nachrechnen", () => {
+    const a = tagesausgabe(ruth, HEUTE, werke, {}, {});
+    const b = tagesausgabe(ruth, HEUTE, werke, {}, {});
+    assert.deepEqual(a.ausgabe, b.ausgabe);
+    assert.deepEqual(nachrechnen(a, werke), { seedPasst: true, ausgabePasst: true });
+    assert.equal(a.anfrage.tagesSeed, tagesSeed(HEUTE));
+  });
+
+  it("zählt nur frühere Tage als gesehen", () => {
+    const verlauf: Verlauf = { "2026-12-09": ["a", "b"], "2026-12-10": ["c"], "2026-12-01": ["a"] };
+    const werkeMini = werkeAufbereiten(testkatalog([werk({ titel: "A", creator: "X", id: "a" })]), HEUTE);
+    const anfrage = anfrageBauen(ruth, HEUTE, werkeMini, verlauf);
+    assert.deepEqual(anfrage.gesehen, { a: 2, b: 1 });
+    // Wochenzählung: nur die letzten 7 Tage und nur bekannte Werke
+    assert.deepEqual(anfrage.creatorLetzte7Tage, { x: 1 });
+  });
+
+  it("zeigt einen Teaser höchstens zweimal: der Katalog erschöpft sich, statt sich zu wiederholen", () => {
+    const woche = wocheSimulieren(ruth, HEUTE, werke, {}, 7);
+    const summe = woche.teaserProTag.reduce((a, b) => a + b, 0);
+    assert.ok(summe <= werke.length * STANDARD_KONFIGURATION.maxAnsichtenProTeaser);
+    assert.equal(woche.teaserProTag.at(-1), 0);
+  });
+
+  it("F18: die Wochengrenze begrenzt jeden Creator", () => {
+    const woche = wocheSimulieren(ruth, HEUTE, werke, { wochengrenze: 1 }, 7);
+    assert.ok([...woche.proCreator.values()].every((n) => n <= 1));
+    const ohne = wocheSimulieren(ruth, HEUTE, werke, {}, 7);
+    assert.ok(Math.max(...ohne.proCreator.values()) > 1);
+  });
+
+  it("wechselt die Ausgabe von Tag zu Tag", () => {
+    const morgen = tagVerschieben(HEUTE, 1);
+    assert.equal(morgen, "2026-12-11");
+    const heute = tagesausgabe(ruth, HEUTE, werke, {}, {});
+    const naechste = tagesausgabe(ruth, morgen, werke, { [HEUTE]: heute.ausgabe.beitragIds }, {});
+    assert.notDeepEqual(heute.ausgabe.beitragIds, naechste.ausgabe.beitragIds);
+    assert.notEqual(heute.seedHash, naechste.seedHash);
+  });
+});
+
+describe("Bauen", () => {
+  it("erzeugt eine statische Seite ohne TypeScript und ohne Node-Module", () => {
+    const ziel = mkdtempSync(join(tmpdir(), "prototyp-bau-"));
+    try {
+      const { dateien } = bauen(ziel);
+      assert.ok(dateien.includes("index.html"));
+      assert.ok(dateien.includes("app/main.js"));
+      assert.ok(dateien.includes("engine/ausgabe.js"));
+      assert.ok(dateien.includes("engine/sha256.js"));
+      assert.ok(!dateien.some((d) => d.endsWith(".ts")));
+      const ziehung = readFileSync(join(ziel, "app/ziehung.js"), "utf8");
+      assert.match(ziehung, /from "\.\.\/engine\/index\.js"/);
+      for (const d of dateien.filter((x) => x.endsWith(".js"))) {
+        assert.doesNotMatch(readFileSync(join(ziel, d), "utf8"), /from\s*["'][^"']+\.ts["']/, d);
+      }
+      for (const d of dateien.filter((x) => x.endsWith(".js"))) {
+        assert.doesNotMatch(readFileSync(join(ziel, d), "utf8"), /from\s*["']node:/, d);
+      }
+      assert.ok(existsSync(join(ziel, ".nojekyll")));
+    } finally {
+      rmSync(ziel, { recursive: true, force: true });
+    }
+  });
+});

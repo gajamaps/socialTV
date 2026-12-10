@@ -1,0 +1,62 @@
+# Prüft Engine und Prototyp bei jedem Pull Request.
+# Nach jedem Push auf main wird der Prototyp «Tagesausgabe» auf GitHub Pages veröffentlicht.
+name: Prototyp Tagesausgabe
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ffmpeg für den Test des Teaser-Skripts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Engine testen
+        working-directory: engine
+        run: npm test
+      - name: Typprüfung
+        working-directory: engine
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          cd ../prototyp && npm run typecheck
+      - name: Prototyp testen
+        working-directory: prototyp
+        run: npm test
+      - name: Katalog prüfen
+        working-directory: prototyp
+        run: npm run pruefen
+      - name: Website bauen
+        working-directory: prototyp
+        run: node werkzeuge/bauen.ts _site
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: prototyp/_site
+
+  veroeffentlichen:
+    needs: pruefen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

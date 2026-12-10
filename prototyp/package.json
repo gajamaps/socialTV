@@ -1,0 +1,20 @@
+{
+  "name": "@social-tv/prototyp-tagesausgabe",
+  "version": "0.1.0",
+  "description": "Klickbarer Prototyp der Social-TV-Tagesausgabe für Interviews",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "bauen": "node werkzeuge/bauen.ts",
+    "vorschau": "node werkzeuge/vorschau.ts",
+    "pruefen": "node werkzeuge/katalog-pruefen.ts",
+    "pruefen:online": "node werkzeuge/katalog-pruefen.ts --online",
+    "teaser": "node teaser/teaser-erstellen.ts",
+    "typecheck": "../engine/node_modules/.bin/tsc -p tsconfig.json"
+  }
+}

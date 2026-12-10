@@ -1,0 +1,194 @@
+/* Social TV Prototyp: ruhig, viel Weissraum, Typografie trägt die Identität. Keine Badges, keine Zahlen. */
+
+:root {
+  --grund: #FAF9F6;
+  --kachel: #EDEBE6;
+  --text: #1F1E1C;
+  --leise: #6B6862;
+  --linie: #DEDBD4;
+  --akzent: #2F5D50;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --rand: clamp(1.25rem, 5vw, 2.5rem);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--text);
+  font: 400 1rem/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--akzent); }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; border-radius: 2px; }
+
+h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; }
+h1 { font-size: clamp(1.6rem, 6vw, 2.2rem); margin: 0 0 0.4rem; }
+h2 { font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+
+.leise { color: var(--leise); }
+
+/* ---------- Kopf ---------- */
+
+.kopf {
+  padding: calc(env(safe-area-inset-top) + 1.25rem) var(--rand) 0.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+.zeile { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.marke { font-family: var(--serif); font-size: 1.3rem; text-decoration: none; letter-spacing: -0.01em; }
+.menue { display: flex; gap: 1.1rem; font-size: 0.95rem; }
+.menue a { text-decoration: none; color: var(--leise); padding: 0.3rem 0; }
+.menue a[aria-current="page"] { color: var(--text); border-bottom: 1px solid var(--text); }
+
+.personen {
+  display: flex; align-items: center; gap: 0.4rem; margin-top: 1.25rem;
+  overflow-x: auto; scrollbar-width: none; padding-bottom: 0.2rem;
+}
+.personen::-webkit-scrollbar { display: none; }
+.personen-titel { font-size: 0.85rem; color: var(--leise); margin-right: 0.25rem; white-space: nowrap; }
+.person {
+  font: inherit; font-size: 0.95rem; color: var(--text); background: transparent;
+  border: 1px solid var(--linie); border-radius: 999px; padding: 0.4rem 0.95rem; min-height: 2.5rem;
+  cursor: pointer; white-space: nowrap;
+}
+.person.aktiv { background: var(--text); color: var(--grund); border-color: var(--text); }
+.filter { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--leise); }
+
+/* ---------- Discover ---------- */
+
+.discover { max-width: 72rem; margin: 0 auto; padding: 1.5rem var(--rand) 3rem; }
+.ausgabe-kopf { margin: 1rem 0 2rem; }
+.ausgabe-kopf p { margin: 0; }
+
+.raster {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 2rem 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 40rem) { .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.5rem; } }
+@media (min-width: 64rem) { .raster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.karte { display: flex; flex-direction: column; min-width: 0; }
+
+.kachel {
+  position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden;
+  background: var(--kachel); border-radius: 4px; text-decoration: none;
+}
+.kachel-titel {
+  position: absolute; inset: auto 0.8rem 0.8rem 0.8rem;
+  font-family: var(--serif); font-size: clamp(1rem, 4.2vw, 1.35rem); line-height: 1.2; color: #4A4843;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; hyphens: auto;
+}
+.teaser {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  background: var(--kachel); opacity: 0; transition: opacity 0.6s ease;
+}
+.karte.spielt .teaser { opacity: 1; }
+.karte.auf-tippen .kachel::after {
+  content: "Teaser"; position: absolute; top: 0.6rem; right: 0.6rem;
+  font-size: 0.75rem; color: var(--leise); border: 1px solid var(--linie);
+  border-radius: 999px; padding: 0.1rem 0.55rem; background: var(--grund);
+}
+.karte.auf-tippen.spielt .kachel::after,
+.karte.auf-tippen.gespielt .kachel::after { content: none; }
+
+.karte-text { display: flex; flex-direction: column; gap: 0.1rem; padding-top: 0.65rem; text-decoration: none; }
+.karte-text .titel { font-weight: 600; font-size: 0.95rem; line-height: 1.3; overflow-wrap: anywhere; }
+.karte-text .creator, .karte-text .meta { font-size: 0.85rem; color: var(--leise); }
+
+.ende { text-align: center; margin: 4.5rem 0 2rem; }
+.ende p { margin: 0.3rem 0; }
+.ende p:first-child { font-family: var(--serif); font-size: 1.5rem; }
+.ende .leise { font-size: 0.95rem; max-width: 30rem; margin-inline: auto; }
+
+.fuss { border-top: 1px solid var(--linie); margin-top: 4rem; padding-top: 1.25rem; font-size: 0.85rem; color: var(--leise); }
+.fuss p { margin: 0.3rem 0; }
+.prototyp-hinweis { font-size: 0.85rem; color: var(--leise); }
+
+/* ---------- Schmale Seiten ---------- */
+
+.schmal { max-width: 40rem; margin: 0 auto; padding: 1.5rem var(--rand) 4rem; }
+
+/* ---------- Watch ---------- */
+
+.watch { max-width: 56rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 1rem) var(--rand) 4rem; }
+.zurueck { margin: 0 0 1rem; }
+.zurueck a { text-decoration: none; color: var(--leise); }
+.buehne { position: relative; background: #111; border-radius: 4px; overflow: hidden; aspect-ratio: 16 / 9; }
+.buehne.hoch { aspect-ratio: 9 / 16; max-height: 80vh; margin-inline: auto; }
+.buehne iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.nach-dem-video {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1rem; background: var(--kachel); text-align: center; padding: 1rem;
+}
+.nach-dem-video[hidden] { display: none; }
+.still { font-family: var(--serif); font-size: 1.4rem; margin: 0; }
+.quelle { font-size: 0.85rem; color: var(--leise); margin: 0.75rem 0 1.5rem; }
+.watch .creator { margin: 0; font-size: 1.05rem; }
+.watch .meta { margin: 0.2rem 0 1.5rem; color: var(--leise); font-size: 0.95rem; }
+.lizenz { margin-top: 2.5rem; font-size: 0.8rem; color: var(--leise); }
+
+.aktionen, .knopfreihe { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+.knopf, button.merken {
+  font: inherit; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 2.75rem; padding: 0.5rem 1.2rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--text); background: transparent; color: var(--text); text-decoration: none;
+}
+button.merken { background: var(--text); color: var(--grund); }
+button.merken[aria-pressed="true"] { background: transparent; color: var(--text); }
+.aktionen[hidden] { display: none; }
+.knopf:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- Gemerkt ---------- */
+
+.liste { list-style: none; padding: 0; margin: 1.5rem 0; }
+.liste li { border-top: 1px solid var(--linie); }
+.liste li:last-child { border-bottom: 1px solid var(--linie); }
+.liste a { display: flex; flex-direction: column; padding: 0.9rem 0; text-decoration: none; }
+.liste .titel { font-weight: 600; }
+.liste .creator { color: var(--leise); font-size: 0.9rem; }
+
+/* ---------- Transparenz ---------- */
+
+.transparenz p, .transparenz li { max-width: 38rem; }
+.regeln { padding-left: 1.2rem; }
+.regeln li { margin-bottom: 0.6rem; }
+.hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem;
+  word-break: break-all; background: var(--kachel); padding: 0.8rem 1rem; border-radius: 4px;
+}
+.pruefung { min-height: 1.5rem; color: var(--akzent); }
+.protokoll { list-style: none; padding: 0; margin: 1rem 0 2rem; }
+.protokoll li {
+  display: flex; flex-direction: column; gap: 0.2rem; padding: 0.9rem 0;
+  border-top: 1px solid var(--linie); font-size: 0.92rem;
+}
+.protokoll .nr { font-size: 0.8rem; color: var(--leise); }
+.ausweichen { display: block; color: var(--leise); }
+
+/* ---------- Werkzeuge ---------- */
+
+.feld { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.95rem; }
+.feld select {
+  font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--linie); border-radius: 4px;
+  background: #fff; color: var(--text); min-height: 2.75rem;
+}
+.tabelle-rahmen { overflow-x: auto; }
+.vergleich { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin: 0.75rem 0; }
+.vergleich th, .vergleich td { padding: 0.45rem 0.35rem; border-bottom: 1px solid var(--linie); text-align: right; white-space: nowrap; }
+.vergleich th[scope="row"], .vergleich thead th:first-child { text-align: left; font-weight: 400; white-space: normal; }
+.vergleich thead th { font-weight: 600; }
+.vergleich tfoot th, .vergleich tfoot td { font-weight: 600; border-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .teaser { transition: none; }
+}

@@ -12,8 +12,9 @@ Das vollständige Produktkonzept liegt in [`docs/produktkonzept.md`](docs/produk
 
 | Baustein | Status |
 | --- | --- |
-| Verteil-Engine (`engine/`) | Erste Version mit Tests und Simulation |
-| Teaser-Pipeline | offen |
+| Verteil-Engine (`engine/`) | Erste Version mit Tests und Simulation, läuft auch im Browser |
+| Prototyp «Tagesausgabe» (`prototyp/`) | Klickbar, für Interviews; veröffentlicht über GitHub Pages |
+| Teaser-Pipeline | Teaser-Skript mit ffmpeg (Ausschnitt, Kachel, Lautheit, Blenden); Untertitel und Fingerabdruck offen |
 | Quellen-Adapter Vimeo und PeerTube | offen |
 | Web-App, Studio, Channels | offen |
 
@@ -28,6 +29,15 @@ npm test             # alle Tests
 npm run simulation   # Simulation eines Monats mit 200 Creators und 500 Mitgliedern (dauert rund 1-2 Minuten)
 npm run typecheck    # Typprüfung
 ```
+
+## Prototyp ansehen
+
+```bash
+cd prototyp
+npm run vorschau     # baut und startet einen lokalen Server, auch fürs Handy im WLAN
+```
+
+Veröffentlichen, mit echten Werken füllen und alle Details: [`prototyp/README.md`](prototyp/README.md).
 
 ## Repository auf GitHub anlegen
 
