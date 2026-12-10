@@ -37,6 +37,10 @@ Der Zufall stammt aus einem geheimen Tagesseed:
 
 Weil der Hash vorher feststeht, kann die Plattform Ziehungen nicht nachträglich verändern.
 
+## Im Browser
+
+Die Engine verwendet keine Node-Module. SHA-256 und HMAC stecken in `src/sha256.ts` (reines TypeScript, synchron), weil der Browser diese Funktionen nur asynchron anbietet. Tests vergleichen sie mit den offiziellen Prüfwerten und mit `node:crypto` und belegen, dass alle Ziehungen bitgenau gleich bleiben wie in der ersten Version. So kann jede Person ihre Ausgabe im Browser selbst nachrechnen; der Prototyp in `prototyp/` nutzt das.
+
 ## Simulation
 
 `npm run simulation` spielt einen Monat durch: 200 Creators (10 Vielproduzenten mit je 30 Werken, 190 mit 1 bis 3 Werken), 500 Mitglieder, täglich 24 Teaser.
@@ -59,6 +63,7 @@ Ergebnis der ersten Version:
 | `src/pools.ts` | Zuordnung zu den Pools |
 | `src/ausgabe.ts` | Erstellen einer Tagesausgabe |
 | `src/zufall.ts` | Deterministischer Zufall (HMAC-SHA256) |
+| `src/sha256.ts` | SHA-256 und HMAC in reinem TypeScript, damit die Engine auch im Browser läuft |
 | `src/pruefung.ts` | Commit-Reveal und Nachrechnen |
 | `test/` | Tests (`node --test`) |
 | `sim/simulation.ts` | Monats-Simulation |

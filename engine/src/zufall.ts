@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { hex, hmacSha256, sha256, utf8 } from "./sha256.ts";
 
 /**
  * Deterministischer Zufallsstrom auf Basis von HMAC-SHA256.
@@ -6,31 +6,33 @@ import { createHash, createHmac } from "node:crypto";
  * Gleicher Seed + gleiches Label ergeben immer dieselbe Zahlenfolge.
  * So kann jede Ziehung nachträglich exakt nachgerechnet werden,
  * sobald der Tagesseed offengelegt ist.
+ *
+ * Läuft in Node.js und im Browser (reines TypeScript, siehe sha256.ts).
  */
 export class Zufallsstrom {
-  private readonly seed: string;
+  private readonly schluessel: Uint8Array;
   private readonly label: string;
   private zaehler = 0;
-  private puffer: Buffer = Buffer.alloc(0);
+  private puffer: Uint8Array = new Uint8Array(0);
+  private ansicht: DataView = new DataView(this.puffer.buffer);
   private position = 0;
 
   constructor(seed: string, label: string) {
-    this.seed = seed;
+    this.schluessel = utf8(seed);
     this.label = label;
   }
 
   private naechsterBlock(): void {
-    this.puffer = createHmac("sha256", this.seed)
-      .update(`${this.label}|${this.zaehler++}`)
-      .digest();
+    this.puffer = hmacSha256(this.schluessel, utf8(`${this.label}|${this.zaehler++}`));
+    this.ansicht = new DataView(this.puffer.buffer);
     this.position = 0;
   }
 
   /** Gleichverteilte Zahl in [0, 1) mit 53 Bit Auflösung. */
   zahl(): number {
     if (this.position + 8 > this.puffer.length) this.naechsterBlock();
-    const hoch = this.puffer.readUInt32BE(this.position) >>> 5; // 27 Bit
-    const tief = this.puffer.readUInt32BE(this.position + 4) >>> 6; // 26 Bit
+    const hoch = this.ansicht.getUint32(this.position) >>> 5; // 27 Bit
+    const tief = this.ansicht.getUint32(this.position + 4) >>> 6; // 26 Bit
     this.position += 8;
     return (hoch * 67108864 + tief) / 9007199254740992;
   }
@@ -67,5 +69,5 @@ export class Zufallsstrom {
 }
 
 export function sha256Hex(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
+  return hex(sha256(utf8(text)));
 }
