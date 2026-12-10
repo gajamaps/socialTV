@@ -150,8 +150,10 @@ function prototypHinweis(): string {
 // ---------- Discover ----------
 
 function kachel(w: Werk, platz: number): string {
+  // Ruhebild und Teaser stammen aus derselben Datei-Familie: Das Standbild ist das erste volle Bild des Teasers.
   const video = w.teaser
-    ? `<video class="teaser" src="${esc(w.teaser)}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>`
+    ? `<img class="ruhebild" src="${esc(w.standbild ?? "")}" alt="" loading="lazy" decoding="async">
+       <video class="teaser" src="${esc(w.teaser)}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>`
     : "";
   return `
     <li class="karte" data-werk="${esc(w.id)}" style="--i:${platz}">
@@ -184,7 +186,7 @@ function discover() {
         <h1>${esc(datumLang(datum()))}</h1>
         <p class="leise">Deine Ausgabe, fair gezogen. <a href="#/transparenz">Wie?</a></p>
       </div>
-      <ol class="raster" aria-label="Tagesausgabe">
+      <ol class="raster${zustand.kachelformat === "4:5" ? " format-4-5" : ""}" aria-label="Tagesausgabe">
         ${ids.map((id, i) => kachel(werkNachId.get(id)!, i)).join("")}
       </ol>
       <section class="ende" aria-label="Ende der Ausgabe">
@@ -200,56 +202,85 @@ function discover() {
   teaserVerbinden();
 }
 
-/** F7: Teaser laufen einmal stumm, sobald sie sichtbar sind, oder erst auf Tippen. */
+/**
+ * F7: Wann Teaser laufen.
+ * - zeigen (Standard): mit Maus, solange sie auf der Kachel liegt; auf dem Handy beim ersten Tippen,
+ *   das zweite Tippen öffnet das Werk
+ * - automatisch: einmal und stumm, sobald die Kachel sichtbar ist
+ * - tippen: überall erst auf Tippen bzw. Klicken
+ * Bei «Bewegung reduzieren» laufen Teaser nie von selbst, auch nicht beim Darüberfahren.
+ */
 function teaserVerbinden() {
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const automatisch = zustand.teaserModus === "automatisch" && !ruhig;
+  const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const modus = ruhig ? "tippen" : zustand.teaserModus;
+  const beimDarueberfahren = modus === "zeigen" && maus;
+  const automatisch = modus === "automatisch";
+  const karten = [...app.querySelectorAll<HTMLElement>(".karte")].filter((k) => k.querySelector("video.teaser"));
+  const videoVon = (karte: Element) => karte.querySelector<HTMLVideoElement>("video.teaser")!;
 
-  const abspielen = (video: HTMLVideoElement) => {
-    const karte = video.closest(".karte")!;
-    if (karte.classList.contains("spielt") || karte.classList.contains("gespielt")) return;
+  const anhalten = (karte: Element) => {
+    const video = videoVon(karte);
+    video.pause();
+    karte.classList.remove("spielt");
+  };
+  const abspielen = (karte: Element) => {
+    // Es läuft immer höchstens ein Teaser.
+    for (const andere of karten) if (andere !== karte && andere.classList.contains("spielt")) anhalten(andere);
+    const video = videoVon(karte);
+    video.preload = "auto";
     karte.classList.add("spielt");
     video.currentTime = 0;
     video.play().catch(() => karte.classList.remove("spielt"));
   };
 
-  for (const video of app.querySelectorAll<HTMLVideoElement>("video.teaser")) {
+  for (const karte of karten) {
+    const video = videoVon(karte);
     video.addEventListener("ended", () => {
-      const karte = video.closest(".karte")!;
       karte.classList.remove("spielt");
       karte.classList.add("gespielt");
     });
-    if (!automatisch) {
-      const karte = video.closest(".karte")!;
+    if (beimDarueberfahren) {
+      karte.addEventListener("mouseenter", () => abspielen(karte));
+      karte.addEventListener("mouseleave", () => anhalten(karte));
+    } else if (!automatisch) {
       karte.classList.add("auf-tippen");
-      const kachelLink = karte.querySelector<HTMLAnchorElement>(".kachel")!;
-      kachelLink.addEventListener("click", (e) => {
+      karte.querySelector<HTMLAnchorElement>(".kachel")!.addEventListener("click", (e) => {
         // Erstes Tippen spielt den Teaser, danach öffnet die Kachel das Werk.
         if (!karte.classList.contains("spielt") && !karte.classList.contains("gespielt")) {
           e.preventDefault();
-          video.preload = "auto";
-          abspielen(video);
+          abspielen(karte);
         }
       });
     }
   }
+
+  // Teaser in der Nähe des sichtbaren Bereichs vorladen, damit sie ohne Warten starten.
+  const vorladen = new IntersectionObserver(
+    (eintraege) => {
+      for (const e of eintraege) {
+        if (!e.isIntersecting) continue;
+        videoVon(e.target).preload = "auto";
+        vorladen.unobserve(e.target);
+      }
+    },
+    { rootMargin: "50% 0px" },
+  );
+  for (const k of karten) vorladen.observe(k);
+  aufraeumen.push(() => vorladen.disconnect());
 
   if (!automatisch) return;
   const beobachter = new IntersectionObserver(
     (eintraege) => {
       for (const e of eintraege) {
         if (!e.isIntersecting) continue;
-        const video = e.target.querySelector<HTMLVideoElement>("video.teaser");
-        if (video) {
-          video.preload = "auto";
-          abspielen(video);
-        }
+        if (!e.target.classList.contains("gespielt")) abspielen(e.target);
         beobachter.unobserve(e.target);
       }
     },
     { threshold: 0.75 },
   );
-  for (const k of app.querySelectorAll(".karte")) beobachter.observe(k);
+  for (const k of karten) beobachter.observe(k);
   aufraeumen.push(() => beobachter.disconnect());
 }
 
@@ -444,10 +475,20 @@ function werkzeuge() {
       <h2>F7: Teaser im Raster</h2>
       <label class="feld">Teaser abspielen
         <select id="teaser-modus">
+          ${option("zeigen", "beim Zeigen: Maus darüber, auf dem Handy erstes Tippen (Standard)", zustand.teaserModus === "zeigen")}
           ${option("automatisch", "automatisch, einmal und stumm, sobald sichtbar", zustand.teaserModus === "automatisch")}
-          ${option("tippen", "erst auf Tippen", zustand.teaserModus === "tippen")}
+          ${option("tippen", "erst auf Tippen oder Klicken", zustand.teaserModus === "tippen")}
         </select>
       </label>
+
+      <h2>Kachelformat</h2>
+      <label class="feld">Vorschau im Raster
+        <select id="kachelformat">
+          ${option("16:9", "16:9 ohne Zuschnitt (Standard)", zustand.kachelformat === "16:9")}
+          ${option("4:5", "4:5 mit Zuschnitt (Vergleich)", zustand.kachelformat === "4:5")}
+        </select>
+      </label>
+      <p class="leise">Mit 4:5 wird die Vorschau auf Hochformat zugeschnitten: Querformat verliert die Ränder links und rechts. Das Werk selbst bleibt unverändert. So lässt sich im Gespräch vergleichen, was stärker stört: ein schmaler Streifen oder ein abgeschnittenes Bild.</p>
 
       <h2>F18: Wochengrenze pro Creator</h2>
       <label class="feld">Grenze pro Creator, Person und 7 Tage
@@ -486,6 +527,9 @@ function werkzeuge() {
   });
   app.querySelector<HTMLSelectElement>("#teaser-modus")!.addEventListener("change", (e) => {
     aendern({ teaserModus: (e.target as HTMLSelectElement).value as Zustand["teaserModus"] });
+  });
+  app.querySelector<HTMLSelectElement>("#kachelformat")!.addEventListener("change", (e) => {
+    aendern({ kachelformat: (e.target as HTMLSelectElement).value as Zustand["kachelformat"] });
   });
   app.querySelector<HTMLSelectElement>("#wochengrenze")!.addEventListener("change", (e) => {
     const wert = (e.target as HTMLSelectElement).value;

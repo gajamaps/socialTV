@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { STANDARD_KONFIGURATION } from "../../engine/src/index.ts";
-import { alsBeitrag, datumAufloesen, kennung, kennungAusLink, werkeAufbereiten } from "../app/katalog.ts";
+import { alsBeitrag, datumAufloesen, kennung, kennungAusLink, standbildVon, werkeAufbereiten } from "../app/katalog.ts";
 import type { Katalog, KatalogWerk } from "../app/katalog.ts";
 import { PERSONEN, personFinden } from "../app/personen.ts";
+import { laden } from "../app/speicher.ts";
 import { einbettungsAdresse, endeBeobachten } from "../app/player.ts";
 import { anfrageBauen, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "../app/ziehung.ts";
 import type { Verlauf } from "../app/ziehung.ts";
@@ -55,6 +56,17 @@ describe("Katalog", () => {
     assert.deepEqual(Object.keys(alsBeitrag(w)).sort(), ["ausspielungen", "creatorId", "id", "kategorien", "sprache", "status", "veroeffentlichtAm"]);
   });
 
+  it("findet zum Teaser das Standbild mit gleichem Namen", () => {
+    assert.equal(standbildVon("teaser/pt-3d95fb3d.mp4"), "teaser/pt-3d95fb3d.jpg");
+    assert.equal(standbildVon("teaser/v.1/x.webm"), "teaser/v.1/x.jpg");
+    const [mit, ohne] = werkeAufbereiten(
+      testkatalog([werk({ titel: "A", creator: "X", teaser: "teaser/a.mp4" }), werk({ titel: "B", creator: "Y" })]),
+      HEUTE,
+    );
+    assert.equal(mit.standbild, "teaser/a.jpg");
+    assert.equal(ohne.standbild, undefined);
+  });
+
   it("erkennt doppelte Kennungen", () => {
     const k = testkatalog([werk({ titel: "A", creator: "X", id: "a" }), werk({ titel: "B", creator: "Y", id: "a" })]);
     assert.throws(() => werkeAufbereiten(k, HEUTE), /doppelt/);
@@ -94,6 +106,48 @@ describe("Katalog prüfen", () => {
     assert.ok(platzhalter.length >= 20 && platzhalter.length <= 30);
     for (const w of platzhalter) assert.ok(w.lizenz && w.quellenangabe, w.titel);
     assert.ok(echterKatalog.werke.every((w) => w.quelle === "vimeo" || w.quelle === "peertube"));
+    assert.ok(echterKatalog.werke.some((w) => w.quelle === "vimeo") && echterKatalog.werke.some((w) => w.quelle === "peertube"));
+  });
+
+  it("jedes Werk im mitgelieferten Katalog hat Teaser und Standbild", () => {
+    for (const w of echterKatalog.werke) {
+      assert.ok(w.teaser, `${w.titel}: kein Teaser`);
+      assert.ok(existsSync(new URL(`../${w.teaser}`, import.meta.url)), w.teaser);
+      assert.ok(existsSync(new URL(`../${standbildVon(w.teaser)}`, import.meta.url)), standbildVon(w.teaser));
+    }
+  });
+});
+
+describe("Speicher", () => {
+  function mitSpeicher(eintraege: Record<string, string>, f: () => void) {
+    const vorher = (globalThis as { localStorage?: unknown }).localStorage;
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => eintraege[k] ?? null,
+      setItem: (k: string, v: string) => { eintraege[k] = v; },
+    };
+    try {
+      f();
+    } finally {
+      (globalThis as { localStorage?: unknown }).localStorage = vorher;
+    }
+  }
+
+  it("startet mit Teasern beim Zeigen und der Kachel 16:9", () => {
+    mitSpeicher({}, () => {
+      const z = laden();
+      assert.equal(z.teaserModus, "zeigen");
+      assert.equal(z.kachelformat, "16:9");
+    });
+  });
+
+  it("übernimmt aus der früheren Fassung Verlauf und Gemerktes, aber nicht die alte Teaser-Einstellung", () => {
+    const alt = { personId: "marco", tagVersatz: 2, teaserModus: "automatisch", verlauf: {}, gemerkt: { marco: ["a"] } };
+    mitSpeicher({ "social-tv-prototyp-v1": JSON.stringify(alt) }, () => {
+      const z = laden();
+      assert.equal(z.personId, "marco");
+      assert.deepEqual(z.gemerkt, { marco: ["a"] });
+      assert.equal(z.teaserModus, "zeigen");
+    });
   });
 });
 
@@ -245,6 +299,10 @@ describe("Bauen", () => {
         assert.doesNotMatch(readFileSync(join(ziel, d), "utf8"), /from\s*["']node:/, d);
       }
       assert.ok(existsSync(join(ziel, ".nojekyll")));
+      for (const w of echterKatalog.werke.filter((x) => x.teaser)) {
+        assert.ok(dateien.includes(w.teaser!), w.teaser);
+        assert.ok(dateien.includes(standbildVon(w.teaser!)), standbildVon(w.teaser!));
+      }
     } finally {
       rmSync(ziel, { recursive: true, force: true });
     }

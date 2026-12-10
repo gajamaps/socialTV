@@ -8,12 +8,12 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 
 | Bereich | Adresse | Inhalt |
 | --- | --- | --- |
-| Discover | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Am Ende: «Das war die heutige Ausgabe.» |
+| Discover | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Am Ende: «Das war die heutige Ausgabe.» |
 | Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …». Nach dem Video: nur «Merken» und «Zurück», kein nächstes Video. |
 | Personen | oben | Fünf Beispielpersonen mit unterschiedlichen Filtern. Jede bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
 | Gemerkt | `#/gemerkt` | Gemerkte Werke der gewählten Person. |
-| Werkzeuge | `#/werkzeuge` | Nur für Interviews: Tag vorspulen, Verlauf löschen, Schalter für F7 und F18, Wochenvergleich der Wochengrenze. |
+| Werkzeuge | `#/werkzeuge` | Nur für Interviews: Tag vorspulen, Verlauf löschen, Schalter für F7, Kachelformat und F18, Wochenvergleich der Wochengrenze. |
 
 ### Beispielpersonen
 
@@ -30,7 +30,13 @@ Die Personen stehen in `app/personen.ts`. Eine Region als Filter gibt es noch ni
 ### Interview-Werkzeuge
 
 - **Einen Tag weiter:** Jede Ausgabe zählt ab dem nächsten Tag als gesehen. Ein Teaser erscheint höchstens zweimal. Mit dem kleinen Platzhalter-Katalog wird die Ausgabe nach wenigen Tagen kürzer, statt sich zu wiederholen. Das ist Absicht und eine gute Gesprächsfrage.
-- **F7, Teaser im Raster:** «automatisch» spielt jeden Teaser einmal stumm, sobald die Kachel sichtbar ist, danach steht sie wieder ruhig (Standard). «erst auf Tippen»: Das erste Tippen spielt den Teaser, das zweite öffnet das Werk. Wer auf dem Gerät «Bewegung reduzieren» eingestellt hat, bekommt immer «auf Tippen».
+- **F7, Teaser im Raster:** Jede Kachel zeigt zuerst ihr Ruhebild (das erste volle Bild des Teasers). Teaser laufen immer stumm, und es läuft höchstens einer.
+  - «beim Zeigen» (Standard): Am Computer läuft der Teaser, solange die Maus auf der Kachel liegt; ein Klick öffnet das Werk. Auf dem Handy spielt das erste Tippen den Teaser, das zweite öffnet das Werk.
+  - «automatisch»: Jeder Teaser läuft einmal, sobald die Kachel sichtbar ist.
+  - «erst auf Tippen oder Klicken»: überall wie auf dem Handy.
+  - Wer auf dem Gerät «Bewegung reduzieren» eingestellt hat, bekommt immer «auf Tippen».
+  - Teaser in der Nähe des sichtbaren Bereichs werden vorgeladen, damit sie ohne Warten starten.
+- **Kachelformat (Vergleichsschalter):** «16:9 ohne Zuschnitt» ist der Standard. Querformat füllt die Kachel, Hochformat steht schmal in der Mitte auf neutralem Grund (F2). «4:5 mit Zuschnitt» zeigt zum Vergleich, wie das Raster mit hochformatigen Kacheln aussähe: Die Vorschau wird dann zugeschnitten, beim Querformat fehlen die Ränder links und rechts. So lässt sich im Gespräch fragen, was stärker stört.
 - **F18, Wochengrenze pro Creator:** standardmässig aus. Wahlweise höchstens 2 oder 1 Teaser pro Creator, Person und Woche. Darunter zeigt eine Tabelle, wie oft jeder Creator in 7 Tagen erscheint: ohne Grenze, mit 2 und mit 1. Die Simulation verändert den echten Verlauf nicht.
 
 Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verlauf, Gemerktes, Schalter.
@@ -149,12 +155,13 @@ node teaser/teaser-erstellen.ts ~/Filme/glockengiesserei.mov 4:12 teaser/glocken
 Das Skript erzeugt den standardisierten Teaser nach Abschnitt 6 des Konzepts:
 
 - genau 8 Sekunden ab der Startzeit; kürzere Werke ganz; reicht das Werk ab der Startzeit nicht, rückt der Ausschnitt nach vorne
-- einheitliche Kachel 4:5 (720 × 900), Quer- und Hochformat ohne Zuschnitt auf neutralem Hintergrund
+- einheitliche Kachel 16:9 (960 × 540), Quer- und Hochformat ohne Zuschnitt auf neutralem Hintergrund
+- daneben das Standbild `<name>.jpg`: das erste volle Bild nach dem Einblenden, als Ruhebild der Kachel
 - Lautheit normalisiert auf -16 LUFS (EBU R128, zwei Durchgänge), Spitzen höchstens -1,5 dBTP
 - je 0,5 Sekunden Ein- und Ausblenden von Bild und Ton, sonst keine Effekte und keine Änderung an Farbe oder Tempo
 - im Raster läuft der Teaser stumm; der Ton bleibt in der Datei für später
 
-Optionen: `--breite 540` für kleinere Dateien (die Demo-Teaser haben 540 × 676), `--stumm` ohne Tonspur.
+Optionen: `--breite 768` für kleinere Dateien (die Demo-Teaser haben 768 × 432), `--format 4:5` für die frühere Hochformat-Kachel, `--stumm` ohne Tonspur.
 
 Nicht enthalten sind Untertitel und Fingerabdruck. Sie gehören zur späteren Teaser-Pipeline.
 
@@ -167,19 +174,19 @@ npm run pruefen -- --ergaenzen      # fehlende Dauer und Format eintragen
 npm run vorschau                    # ansehen
 ```
 
-Danach `katalog.json` und die Teaser committen und auf `main` bringen; Pages aktualisiert sich selbst.
+Danach `katalog.json`, die Teaser und ihre Standbilder committen und auf `main` bringen; Pages aktualisiert sich selbst.
 
 **Vimeo:** Das Video muss eingebettet werden dürfen (*Settings* → *Privacy* → *Embed*: «Anywhere» oder die Pages-Adresse). Empfehlung an Creators: Endbildschirm auf «leer» stellen. Der Prototyp blendet den Player am Ende ohnehin aus, sobald Vimeo das Ende meldet.
 
-**Platzhalter entfernen:** Alle Einträge mit `"platzhalter": true` und die zugehörigen Dateien in `teaser/` löschen. Bei weniger als 24 passenden Werken wird die Ausgabe kürzer. Das ist gewollt.
+**Platzhalter entfernen:** Alle Einträge mit `"platzhalter": true` und die zugehörigen Dateien in `teaser/` (`.mp4` und `.jpg`) löschen. Bei weniger als 24 passenden Werken wird die Ausgabe kürzer. Das ist gewollt.
 
 ## Platzhalter-Werke
 
 Der mitgelieferte Katalog enthält 30 frei lizenzierte Fremdwerke (Creative Commons oder gemeinfrei), nur zur Veranschaulichung. Sie stammen nicht von Social-TV-Creators. Bei jedem Werk stehen Quelle, Urheber und Lizenz. Auf der Watch-Seite steht «Platzhalter für den Prototyp».
 
-- **20 Werke auf PeerTube** (u. a. video.blender.org, makertube.net, tube.tchncs.de). Die Lizenz kommt aus der PeerTube-API: CC BY, CC BY-SA oder CC0.
-- **10 Werke auf Vimeo**, gefunden über Vimeos eigenen Lizenzfilter (CC BY bzw. CC BY-SA). Vimeo zeigt die Lizenz nur auf der Videoseite; vor einer öffentlichen Vorführung lohnt es sich, sie dort nochmals zu prüfen.
-- **Teaser:** 14 Demo-Teaser wurden mit dem Teaser-Skript aus den PeerTube-Werken erzeugt (Lizenzen erlauben Bearbeitungen; Startzeit bei 30 % der Laufzeit, ohne Auswahl nach Inhalt). Die übrigen 16 Werke zeigen die Titelfläche. So sind beide Zustände sichtbar.
+- **28 Werke auf PeerTube** (u. a. video.blender.org, makertube.net, tube.tchncs.de, share.tube). Die Lizenz kommt aus der PeerTube-API: CC BY, CC BY-SA oder CC0.
+- **2 Werke auf Vimeo:** «Big Buck Bunny» und «Elephants Dream» der Blender Foundation (CC BY). Vimeo gibt keine Quelldateien heraus; für diese beiden stammt der Teaser aus der gleichen Fassung bei video.blender.org bzw. download.blender.org. Weitere Vimeo-Werke brauchen die Originaldatei vom Creator.
+- **Teaser:** Alle 30 Werke haben einen Demo-Teaser mit Standbild, erzeugt mit dem Teaser-Skript (Lizenzen erlauben Bearbeitungen; Startzeit ohne Auswahl nach Inhalt, meist bei rund 30 % der Laufzeit). Werke ohne Teaser zeigen sonst den Titel auf neutraler Fläche.
 - **Simuliert** sind Datum (`"vor N Tagen"`) und Ausspielungen, damit alle vier Pools vorkommen. Sprachen und Kategorien sind nach Titel und Beschreibung geschätzt.
 
 Wegen der Lizenzen gilt für die Demo-Teaser: Namensnennung wie in `katalog.json`; Teaser aus CC-BY-SA-Werken stehen ebenfalls unter CC BY-SA.

@@ -12,7 +12,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { datumAufloesen, kennungAusLink, werkeAufbereiten, zeitInSekunden } from "../app/katalog.ts";
+import { datumAufloesen, kennungAusLink, standbildVon, werkeAufbereiten, zeitInSekunden } from "../app/katalog.ts";
 import type { Katalog, KatalogWerk } from "../app/katalog.ts";
 
 const PROTOTYP = resolve(import.meta.dirname, "..");
@@ -90,6 +90,9 @@ export function formPruefen(katalog: Katalog, prototypOrdner = PROTOTYP): Befund
       else if (w.dauer && s >= w.dauer) fehler(`Teaser-Start ${w.teaserStart} liegt hinter dem Ende des Werks`);
     }
     if (w.teaser && !existsSync(join(prototypOrdner, w.teaser))) fehler(`Teaser-Datei fehlt: ${w.teaser}`);
+    else if (w.teaser && !existsSync(join(prototypOrdner, standbildVon(w.teaser)))) {
+      fehler(`Standbild fehlt: ${standbildVon(w.teaser)} (entsteht mit dem Teaser-Skript)`);
+    }
     if (!w.teaser) hinweis("Kein Teaser: Die Kachel zeigt nur den Titel");
     if (!w.dauer) hinweis("Dauer fehlt (mit --ergaenzen automatisch eintragen)");
     if (w.platzhalter && (!w.lizenz || !w.quellenangabe)) fehler("Platzhalter brauchen Lizenz und Quellenangabe");
