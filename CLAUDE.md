@@ -1,6 +1,6 @@
 # Projektgedächtnis Social TV
 
-Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, auch für Claude in neuen Sitzungen. Sie hält fest, was gilt und was entschieden ist. Das vollständige Produktkonzept liegt im Dokument «Social TV – Produktkonzept».
+Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, auch für Claude in neuen Sitzungen. Sie hält fest, was gilt und was entschieden ist. Das vollständige Produktkonzept liegt in `docs/produktkonzept.md` (Kopie des lebenden Dokuments «Social TV – Produktkonzept»: https://claude.ai/artifact/RmkFiZa5y2dXE33a75Kmmv). Eine Zusammenfassung des Gründungs-Chats steht in `docs/uebergabe.md`.
 
 ## Rollen
 
@@ -50,8 +50,7 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 
 ## Nächste Schritte
 
-1. Repository auf GitHub anlegen, Tests lokal laufen lassen.
-2. Entscheidung zur Wochengrenze pro Creator.
-3. Teaser-Pipeline (ffmpeg): Ausschnitt, Normalisierung, Untertitel, Fingerabdruck.
-4. Quellen-Adapter Vimeo und PeerTube.
-5. Datenmodell und Web-App (Discover, Watch, Studio).
+1. Entscheidung zur Wochengrenze pro Creator.
+2. Teaser-Pipeline (ffmpeg): Ausschnitt, Normalisierung, Untertitel, Fingerabdruck.
+3. Quellen-Adapter Vimeo und PeerTube.
+4. Datenmodell und Web-App (Discover, Watch, Studio).
