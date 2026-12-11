@@ -1,8 +1,10 @@
 /**
  * Speicher auf dem Gerät (localStorage). Nichts verlässt das Gerät.
  * Gespeichert werden nur: gewählte Person, Verlauf der Ausgaben, gemerkte und angesehene Werke,
- * gefolgte Creators (F4, privat) und Interview-Einstellungen. Die Ziehung liest davon nur den Verlauf.
+ * gefolgte und ausgeblendete Creators (privat) und Interview-Einstellungen. Die Ziehung liest davon nur
+ * den Verlauf und die ausgeblendeten Creators der Person.
  */
+import type { Ausgeblendet } from "./bibliothek.ts";
 import type { Verlauf } from "./ziehung.ts";
 
 const SCHLUESSEL = "social-tv-prototyp-v2";
@@ -36,10 +38,12 @@ export interface Zustand {
   angesehen: Record<string, string[]>;
   /** F4: Pro Person privat gefolgte Creators (creatorId). Niemand sieht eine Zahl, auch der Creator nicht. */
   gefolgt: Record<string, string[]>;
+  /** Pro Person: ausgeblendete Creators mit dem Tag der Ausblendung. Wirkt nur auf die eigene Ausgabe. */
+  ausgeblendet: Record<string, Ausgeblendet>;
 }
 
 function leer(): Zustand {
-  return { personId: "lena", tagVersatz: 0, teaserModus: "zeigen", kachelformat: "16:9", verlauf: {}, gemerkt: {}, angesehen: {}, gefolgt: {} };
+  return { personId: "lena", tagVersatz: 0, teaserModus: "zeigen", kachelformat: "16:9", verlauf: {}, gemerkt: {}, angesehen: {}, gefolgt: {}, ausgeblendet: {} };
 }
 
 export function laden(): Zustand {
@@ -64,5 +68,5 @@ export function speichern(z: Zustand): void {
 }
 
 export function zuruecksetzen(z: Zustand): Zustand {
-  return { ...leer(), personId: z.personId, teaserModus: z.teaserModus, kachelformat: z.kachelformat, wochengrenze: z.wochengrenze, gemerkt: z.gemerkt, gefolgt: z.gefolgt };
+  return { ...leer(), personId: z.personId, teaserModus: z.teaserModus, kachelformat: z.kachelformat, wochengrenze: z.wochengrenze, gemerkt: z.gemerkt, gefolgt: z.gefolgt, ausgeblendet: z.ausgeblendet };
 }

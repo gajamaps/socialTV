@@ -8,7 +8,16 @@ import { alsBeitrag, datumAufloesen, kennung, kennungAusLink, standbildVon, werk
 import type { Katalog, KatalogWerk } from "../app/katalog.ts";
 import { PERSONEN, personFinden } from "../app/personen.ts";
 import { laden, zuruecksetzen } from "../app/speicher.ts";
-import { neuVonGefolgten, umschalten } from "../app/bibliothek.ts";
+import {
+  ausblenden,
+  ausgeblendetFuerZiehung,
+  folgenUmschalten,
+  neuVonGefolgten,
+  rueckfrageZumAusblenden,
+  umschalten,
+  wiederZeigen,
+} from "../app/bibliothek.ts";
+import type { PersoenlicheListen } from "../app/bibliothek.ts";
 import { einbettungsAdresse, endeBeobachten } from "../app/player.ts";
 import { anfrageBauen, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "../app/ziehung.ts";
 import type { Verlauf } from "../app/ziehung.ts";
@@ -140,13 +149,15 @@ describe("Speicher", () => {
       assert.equal(z.kachelformat, "16:9");
       assert.deepEqual(z.gefolgt, {});
       assert.deepEqual(z.angesehen, {});
+      assert.deepEqual(z.ausgeblendet, {});
     });
   });
 
   it("«Verlauf löschen» behält Gemerktes und Gefolgtes, vergisst aber Verlauf und «Angesehen»", () => {
     mitSpeicher({}, () => {
-      const z = { ...laden(), gemerkt: { lena: ["a"] }, gefolgt: { lena: ["x"] }, angesehen: { lena: ["a"] }, verlauf: { lena: { "2026-12-09": ["a"] } } };
+      const z = { ...laden(), gemerkt: { lena: ["a"] }, gefolgt: { lena: ["x"] }, angesehen: { lena: ["a"] }, ausgeblendet: { lena: { y: "2026-12-09" } }, verlauf: { lena: { "2026-12-09": ["a"] } } };
       const neu = zuruecksetzen(z);
+      assert.deepEqual(neu.ausgeblendet, { lena: { y: "2026-12-09" } });
       assert.deepEqual(neu.gemerkt, { lena: ["a"] });
       assert.deepEqual(neu.gefolgt, { lena: ["x"] });
       assert.deepEqual(neu.angesehen, {});
@@ -191,6 +202,60 @@ describe("Bibliothek (F4)", () => {
 
   it("Folgen beeinflusst die Ziehung nicht: die Engine erhält kein Feld dazu", () => {
     for (const w of werke) assert.ok(!Object.keys(alsBeitrag(w)).some((f) => /folg|merk|angesehen/i.test(f)));
+  });
+});
+
+describe("Ausblenden", () => {
+  const k = testkatalog([
+    werk({ titel: "A1", creator: "Anna" }),
+    werk({ titel: "A2", creator: "Anna" }),
+    werk({ titel: "B1", creator: "Bruno" }),
+  ]);
+  const werke = werkeAufbereiten(k, HEUTE);
+  const [a1, a2, b1] = werke;
+  const anna = a1.creatorId;
+  const listen = (teil: Partial<PersoenlicheListen> = {}): PersoenlicheListen => ({ gemerkt: [], gefolgt: [], ausgeblendet: {}, ...teil });
+
+  it("Rückfrage: findet nur gemerkte Werke dieses Creators und erkennt das Folgen", () => {
+    const r = rueckfrageZumAusblenden(listen({ gemerkt: [b1.id, a2.id, a1.id], gefolgt: [anna] }), anna, werke);
+    assert.deepEqual(r.gemerkteWerke.map((w) => w.titel), ["A2", "A1"]);
+    assert.equal(r.folgt, true);
+    assert.deepEqual(rueckfrageZumAusblenden(listen(), anna, werke), { gemerkteWerke: [], folgt: false });
+  });
+
+  it("hebt das Folgen immer auf und entfernt gemerkte Werke nur auf Wunsch", () => {
+    const vorher = listen({ gemerkt: [a1.id, b1.id], gefolgt: [anna, b1.creatorId] });
+    const behalten = ausblenden(vorher, anna, HEUTE, werke, false);
+    assert.deepEqual(behalten.gefolgt, [b1.creatorId]);
+    assert.deepEqual(behalten.gemerkt, [a1.id, b1.id]);
+    assert.deepEqual(behalten.ausgeblendet, { [anna]: HEUTE });
+    const entfernt = ausblenden(vorher, anna, HEUTE, werke, true);
+    assert.deepEqual(entfernt.gemerkt, [b1.id], "gemerkte Werke anderer Creators bleiben");
+    assert.deepEqual(vorher.gefolgt, [anna, b1.creatorId], "der vorherige Stand bleibt unverändert (Rückgängig)");
+  });
+
+  it("überschreibt einen bestehenden Tag der Ausblendung nicht", () => {
+    const l = ausblenden(listen({ ausgeblendet: { [anna]: "2026-12-01" } }), anna, HEUTE, werke, false);
+    assert.equal(l.ausgeblendet[anna], "2026-12-01");
+  });
+
+  it("wieder zeigen hebt nur die Ausblendung auf", () => {
+    assert.deepEqual(wiederZeigen({ [anna]: HEUTE, x: HEUTE }, anna), { x: HEUTE });
+  });
+
+  it("Folgen hebt die Ausblendung auf, Entfolgen blendet nicht aus", () => {
+    const gefolgt = folgenUmschalten(listen({ ausgeblendet: { [anna]: HEUTE } }), anna);
+    assert.deepEqual(gefolgt.gefolgt, [anna]);
+    assert.deepEqual(gefolgt.ausgeblendet, {});
+    const entfolgt = folgenUmschalten(gefolgt, anna);
+    assert.deepEqual(entfolgt.gefolgt, []);
+    assert.deepEqual(entfolgt.ausgeblendet, {});
+  });
+
+  it("die Engine erhält eine Ausblendung erst ab der nächsten Ausgabe", () => {
+    const a = { [anna]: HEUTE, b: "2026-12-01" };
+    assert.deepEqual(ausgeblendetFuerZiehung(a, HEUTE), ["b"]);
+    assert.deepEqual(ausgeblendetFuerZiehung(a, tagVerschieben(HEUTE, 1)), [anna, "b"].sort());
   });
 });
 
@@ -288,6 +353,19 @@ describe("Tagesausgabe im Prototyp", () => {
     assert.deepEqual(a.ausgabe, b.ausgabe);
     assert.deepEqual(nachrechnen(a, werke), { seedPasst: true, ausgabePasst: true });
     assert.equal(a.anfrage.tagesSeed, tagesSeed(HEUTE));
+  });
+
+  it("Ausblenden: gestern gesetzt fehlt der Creator, heute gesetzt bleibt die Ausgabe bitgleich", () => {
+    const ohne = tagesausgabe(ruth, HEUTE, werke, {}, {});
+    const creatorVon = (id: string) => werke.find((w) => w.id === id)!.creatorId;
+    const c = creatorVon(ohne.ausgabe.beitragIds[0]);
+    const heute = tagesausgabe(ruth, HEUTE, werke, {}, {}, { [c]: HEUTE });
+    assert.deepEqual(heute.ausgabe, ohne.ausgabe);
+    assert.equal(heute.anfrage.filter.ausgeblendeteCreators, undefined);
+    const gestern = tagesausgabe(ruth, HEUTE, werke, {}, {}, { [c]: tagVerschieben(HEUTE, -1) });
+    assert.ok(!gestern.ausgabe.beitragIds.map(creatorVon).includes(c));
+    assert.deepEqual(gestern.anfrage.filter.ausgeblendeteCreators, [c]);
+    assert.deepEqual(nachrechnen(gestern, werke), { seedPasst: true, ausgabePasst: true });
   });
 
   it("zählt nur frühere Tage als gesehen", () => {

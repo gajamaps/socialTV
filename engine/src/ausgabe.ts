@@ -17,6 +17,8 @@ function nachId<T extends { id: string }>(a: T, b: T): number {
 
 function passtZuFilter(b: Beitrag, filter: Nutzerfilter, pool: PoolName): boolean {
   if (filter.sprachen?.length && !filter.sprachen.includes(b.sprache)) return false;
+  // Ausgeblendete Creators fehlen in allen Pools, auch im Zufalls-Pool.
+  if (filter.ausgeblendeteCreators?.includes(b.creatorId)) return false;
   // Der Zufalls-Pool ignoriert bewusst die Kategoriefilter (Entdecken ausserhalb der eigenen Blase).
   if (pool !== "zufall" && filter.kategorien?.length) {
     if (!b.kategorien.some((k) => filter.kategorien!.includes(k))) return false;
@@ -29,7 +31,7 @@ function passtZuFilter(b: Beitrag, filter: Nutzerfilter, pool: PoolName): boolea
  *
  * Ablauf pro Platz:
  *  1. Pool nach Quote ziehen (ist er für diese Person leer, wird auf andere Pools ausgewichen).
- *  2. Nutzerfilter anwenden, bereits oft gesehene und schon gezogene Teaser ausschliessen.
+ *  2. Nutzerfilter anwenden (auch ausgeblendete Creators), bereits oft gesehene und schon gezogene Teaser ausschliessen.
  *  3. Creator gleichverteilt ziehen (jeder Creator zählt gleich, egal wie viel er hochlädt).
  *     Pro Ausgabe erscheint jeder Creator höchstens einmal. Hat der gezogene Pool keinen neuen
  *     Creator mehr, wird auf andere Pools ausgewichen; erst wenn nirgends mehr ein neuer Creator

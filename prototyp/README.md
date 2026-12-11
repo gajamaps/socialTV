@@ -9,8 +9,8 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 | Bereich | Adresse | Inhalt |
 | --- | --- | --- |
 | Ausgabe (Discover) | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Bereits geöffnete Werke tragen ein dezentes «Angesehen». Am Ende: «Das war die heutige Ausgabe.» |
-| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators und «Merken». Hochformat in begrenzter Höhe. Die Tab-Leiste bleibt sichtbar; der Pfeil oben und der Tab führen zurück in den Bereich, aus dem das Werk geöffnet wurde. Nach dem Video: nur «Ende.» und «Merken», kein nächstes Video. |
-| Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): die gefolgten Creators, ihre neuen Werke (letzte 30 Tage) und das Gemerkte, in denselben grossen Karten wie die Ausgabe. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
+| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators, «Merken» und «Nicht mehr zeigen» (Ausblenden). Hochformat in begrenzter Höhe. Die Tab-Leiste bleibt sichtbar; der Pfeil oben und der Tab führen zurück in den Bereich, aus dem das Werk geöffnet wurde. Nach dem Video: nur «Ende.», «Merken» und «Nicht mehr zeigen», kein nächstes Video. |
+| Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): die gefolgten Creators, ihre neuen Werke (letzte 30 Tage) und das Gemerkte, in denselben grossen Karten wie die Ausgabe, dazu die ausgeblendeten Creators zum Aufheben. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
 | Personen | Kreis oben rechts | Öffnet ein Blatt mit fünf Beispielpersonen, «Einen Tag weiter» und dem Weg zu allen Werkzeugen. Jede Person bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
 | Werkzeuge | `#/werkzeuge` | Nur für Interviews: Tag vorspulen, Verlauf löschen, Schalter für F7, Kachelformat und F18, Wochenvergleich der Wochengrenze. |
@@ -40,6 +40,16 @@ Die Personen stehen in `app/personen.ts`. Eine Region als Filter gibt es noch ni
 - **F18, Wochengrenze pro Creator:** standardmässig aus. Wahlweise höchstens 2 oder 1 Teaser pro Creator, Person und Woche. Darunter zeigt eine Tabelle, wie oft jeder Creator in 7 Tagen erscheint: ohne Grenze, mit 2 und mit 1. Die Simulation verändert den echten Verlauf nicht.
 
 Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verlauf, Gemerktes, Gefolgte, Angesehenes, Schalter. «Verlauf löschen» behält Gemerktes und Gefolgte.
+
+### Ausblenden
+
+«Nicht mehr zeigen» steht auf der Watch-Seite überall dort, wo «Merken» steht, unter dem Player und nach dem Video. Der Creator erscheint dann nicht mehr in der Ausgabe dieser Person. Das ist privat und wird nicht gezählt.
+
+- **Rückfrage:** Hat die Person Werke des Creators gemerkt, fragt die App, ob sie diese behalten oder entfernen soll. Folgt sie ihm, weist die App darauf hin, dass das Folgen aufgehoben wird (Folgen und Ausblenden schliessen sich aus). Ohne Gemerktes und ohne Folgen wird sofort ausgeblendet, mit «Rückgängig».
+- **Umgekehrt:** Wer einem ausgeblendeten Creator folgt, hebt die Ausblendung auf.
+- **Wirkung:** Die Ziehung erhält eine Ausblendung erst ab der nächsten Ausgabe, damit die heutige Ausgabe den ganzen Tag gleich und nachrechenbar bleibt. Heute verschwinden die Kacheln des Creators trotzdem sofort, ohne neue Ziehung; die Ausgabe wird um diese Kachel kürzer.
+- **Aufheben:** in der Bibliothek unter «Ausgeblendet».
+- Gespeichert nur auf dem Gerät; «Verlauf löschen» behält die Ausblendungen.
 
 ### Bedienung und Gestaltung
 

@@ -32,6 +32,12 @@ export interface Beitrag {
 export interface Nutzerfilter {
   sprachen?: string[];
   kategorien?: string[];
+  /**
+   * Creators, die diese Person mit «Diesen Creator mir nicht mehr zeigen» für sich ausgeblendet hat.
+   * Gilt in allen Pools, auch im Zufalls-Pool. Die Engine erhält nur die Liste dieser einen Person,
+   * nie eine Summe über alle Personen; die Ziehung für andere bleibt unberührt.
+   */
+  ausgeblendeteCreators?: string[];
 }
 
 export type FairnessEinheit = "creator" | "beitrag";
