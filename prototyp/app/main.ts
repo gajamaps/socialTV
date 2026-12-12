@@ -8,7 +8,16 @@
  * Personenwahl und Interview-Schalter liegen im Blatt hinter dem Kreis oben rechts.
  */
 import type { PoolName } from "../../engine/src/index.ts";
-import { neuVonGefolgten, NEU_IN_BIBLIOTHEK_TAGE, umschalten } from "./bibliothek.ts";
+import {
+  ausblenden,
+  folgenUmschalten,
+  neuVonGefolgten,
+  NEU_IN_BIBLIOTHEK_TAGE,
+  rueckfrageZumAusblenden,
+  umschalten,
+  wiederZeigen,
+} from "./bibliothek.ts";
+import type { Ausgeblendet, PersoenlicheListen } from "./bibliothek.ts";
 import { werkeAufbereiten } from "./katalog.ts";
 import type { Katalog, Werk } from "./katalog.ts";
 import { PERSONEN, personFinden } from "./personen.ts";
@@ -112,6 +121,24 @@ function listeUmschalten(feld: "gemerkt" | "gefolgt", id: string) {
   aendern({ [feld]: { ...zustand[feld], [person().id]: umschalten(listeVon(feld), id) } });
 }
 
+/** Ausgeblendete Creators der aktuellen Person, mit dem Tag der Ausblendung */
+const ausgeblendetVon = (): Ausgeblendet => zustand.ausgeblendet[person().id] ?? {};
+const istAusgeblendet = (creatorId: string) => Object.hasOwn(ausgeblendetVon(), creatorId);
+
+/** Gemerkt, gefolgt und ausgeblendet der aktuellen Person, als Ganzes (für «Rückgängig») */
+function listenJetzt(): PersoenlicheListen {
+  return { gemerkt: listeVon("gemerkt"), gefolgt: listeVon("gefolgt"), ausgeblendet: ausgeblendetVon() };
+}
+
+function listenSetzen(l: PersoenlicheListen) {
+  const id = person().id;
+  aendern({
+    gemerkt: { ...zustand.gemerkt, [id]: l.gemerkt },
+    gefolgt: { ...zustand.gefolgt, [id]: l.gefolgt },
+    ausgeblendet: { ...zustand.ausgeblendet, [id]: l.ausgeblendet },
+  });
+}
+
 function alsAngesehen(id: string) {
   if (istAngesehen(id)) return;
   aendern({ angesehen: { ...zustand.angesehen, [person().id]: [...listeVon("angesehen"), id] } });
@@ -121,7 +148,7 @@ function alsAngesehen(id: string) {
 function heutigeAusgabe(): Tagesausgabe {
   const p = person();
   const verlauf = zustand.verlauf[p.id] ?? {};
-  const t = tagesausgabe(p, datum(), werke, verlauf, { wochengrenze: zustand.wochengrenze });
+  const t = tagesausgabe(p, datum(), werke, verlauf, { wochengrenze: zustand.wochengrenze }, ausgeblendetVon());
   const bisher = verlauf[datum()];
   if (!bisher || bisher.join() !== t.ausgabe.beitragIds.join()) {
     aendern({ verlauf: { ...zustand.verlauf, [p.id]: { ...verlauf, [datum()]: t.ausgabe.beitragIds } } });
@@ -253,6 +280,52 @@ function blattOeffnen() {
   dialog.showModal();
 }
 
+// ---------- Rückfrage beim Ausblenden ----------
+
+/**
+ * Fragt nach, wenn die Person Werke des Creators gemerkt hat oder ihm folgt.
+ * bestaetigt(gemerkteEntfernen) wird nur bei einer Wahl aufgerufen, nicht bei «Abbrechen».
+ */
+function rueckfrageOeffnen(creator: string, anzahlGemerkt: number, folgt: boolean, bestaetigt: (gemerkteEntfernen: boolean) => void) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "blatt rueckfrage";
+  dialog.setAttribute("aria-labelledby", "rueckfrage-titel");
+  const gemerktSatz = anzahlGemerkt === 1
+    ? `Du hast ein Werk von ${creator} gemerkt. Was soll damit geschehen?`
+    : `Du hast ${anzahlGemerkt} Werke von ${creator} gemerkt. Was soll damit geschehen?`;
+  const knoepfe = anzahlGemerkt > 0
+    ? `<button type="button" class="knopf haupt" data-wahl="behalten">Gemerkte behalten, nur künftige Werke ausblenden</button>
+       <button type="button" class="knopf" data-wahl="entfernen">Auch gemerkte Werke entfernen</button>`
+    : `<button type="button" class="knopf haupt" data-wahl="behalten">Ausblenden und nicht mehr folgen</button>`;
+  dialog.innerHTML = `
+    <div class="blatt-innen">
+      <div class="griff" aria-hidden="true"></div>
+      <div class="blatt-kopf">
+        <h2 id="rueckfrage-titel">${esc(creator)} nicht mehr zeigen?</h2>
+        <button type="button" class="symbolknopf" data-wahl="abbrechen" aria-label="Schliessen">${ikon("zu")}</button>
+      </div>
+      <p>Werke von ${esc(creator)} erscheinen nicht mehr in deiner Ausgabe. Das gilt nur für dich. Niemand erfährt davon, auch ${esc(creator)} nicht. In der Bibliothek kannst du es jederzeit aufheben.</p>
+      ${folgt ? `<p class="hinweis">${ikon("ausblenden")}<span>Du folgst ${esc(creator)}. Folgen und Ausblenden schliessen sich aus, deshalb wird das Folgen aufgehoben.</span></p>` : ""}
+      ${anzahlGemerkt > 0 ? `<p>${esc(gemerktSatz)}</p>` : ""}
+      <div class="knopfspalte">
+        ${knoepfe}
+        <button type="button" class="knopf" data-wahl="abbrechen">Abbrechen</button>
+      </div>
+    </div>`;
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  for (const b of dialog.querySelectorAll<HTMLButtonElement>("[data-wahl]")) {
+    b.addEventListener("click", () => {
+      const wahl = b.dataset.wahl;
+      dialog.close();
+      if (wahl === "behalten") bestaetigt(false);
+      if (wahl === "entfernen") bestaetigt(true);
+    });
+  }
+  dialog.showModal();
+}
+
 // ---------- Discover ----------
 
 /**
@@ -288,7 +361,9 @@ function kachel(w: Werk, optionen: { unter?: string; entfernen?: string } = {}):
 function discover() {
   const t = heutigeAusgabe();
   const p = person();
-  const ids = t.ausgabe.beitragIds;
+  // Heute ausgeblendete Creators verschwinden sofort, ohne neue Ziehung; die Engine erhält sie ab morgen.
+  // Der Verlauf hält weiter die ungefilterte Ausgabe der Engine fest.
+  const ids = t.ausgabe.beitragIds.filter((id) => !istAusgeblendet(werkNachId.get(id)!.creatorId));
   const voll = ids.length === t.konfig.ausgabeGroesse;
   const wochentag = datumFormat(datum(), { weekday: "long" });
   const tagMonat = datumFormat(datum(), { day: "numeric", month: "long" });
@@ -428,6 +503,7 @@ function watch(id: string) {
   const hoch = w.format === "hoch";
   const poster = w.standbild ? `<img class="poster" src="${esc(w.standbild)}" alt="">` : "";
   const merkenKnopf = `<button type="button" class="knopf haupt merken">${ikonPaar("merken")}<span></span></button>`;
+  const ausblendenKnopf = `<button type="button" class="knopf ausblenden">${ikon("ausblenden")}<span></span></button>`;
 
   app.innerHTML = `
     <div class="watch-leiste">
@@ -444,6 +520,7 @@ function watch(id: string) {
           <p class="still">Ende.</p>
           <div class="aktionen">
             ${merkenKnopf}
+            ${ausblendenKnopf}
           </div>
         </div>
       </div>
@@ -456,50 +533,80 @@ function watch(id: string) {
       </div>
       <div class="aktionen unten">
         ${merkenKnopf}
+        ${ausblendenKnopf}
       </div>
       ${w.platzhalter ? `<p class="lizenz">Platzhalter für den Prototyp. ${esc(w.quellenangabe ?? "")}${w.lizenz ? `, Lizenz ${esc(w.lizenz)}` : ""}.</p>` : ""}
     </main>
     ${tabs(herkunft)}`;
   verbinden();
 
-  // Merken
+  // Merken, Folgen und Ausblenden: nach jeder Änderung nur beschriften, nie neu zeichnen (sonst lädt der Player neu).
   const merkenKnoepfe = app.querySelectorAll<HTMLButtonElement>("button.merken");
-  const merkenZeigen = () => {
+  const ausblendenKnoepfe = app.querySelectorAll<HTMLButtonElement>("button.ausblenden");
+  const folgenKnopf = app.querySelector<HTMLButtonElement>("button.folgen")!;
+  const beschriften = () => {
     for (const b of merkenKnoepfe) {
       b.querySelector("span")!.textContent = istGemerkt(w.id) ? "Gemerkt" : "Merken";
       b.setAttribute("aria-pressed", String(istGemerkt(w.id)));
     }
+    const aus = istAusgeblendet(w.creatorId);
+    for (const b of ausblendenKnoepfe) {
+      b.querySelector("span")!.textContent = aus ? "Ausgeblendet" : "Nicht mehr zeigen";
+      b.setAttribute("aria-pressed", String(aus));
+      b.setAttribute("aria-label", aus ? `${w.creator} wieder in der Ausgabe zeigen` : `${w.creator} mir nicht mehr zeigen`);
+    }
+    const folgt = folgtCreator(w.creatorId);
+    folgenKnopf.textContent = folgt ? "Du folgst" : "Folgen";
+    folgenKnopf.setAttribute("aria-pressed", String(folgt));
   };
-  const merken = () => {
-    listeUmschalten("gemerkt", w.id);
-    merkenZeigen();
-    melden(istGemerkt(w.id) ? "Gemerkt, in deiner Bibliothek" : "Nicht mehr gemerkt", () => {
-      listeUmschalten("gemerkt", w.id);
-      merkenZeigen();
-    });
+  /** Setzt die Listen, beschriftet und meldet; «Rückgängig» stellt den ganzen vorherigen Stand her. */
+  const aendernMitRueckgaengig = (vorher: PersoenlicheListen, nachher: PersoenlicheListen, text: string) => {
+    listenSetzen(nachher);
+    beschriften();
+    melden(text, () => { listenSetzen(vorher); beschriften(); });
   };
-  merkenZeigen();
-  for (const b of merkenKnoepfe) b.addEventListener("click", merken);
+  beschriften();
 
-  // F4: privat folgen, ohne Zahlen
-  const folgenKnopf = app.querySelector<HTMLButtonElement>("button.folgen")!;
-  const folgenZeigen = () => {
-    const ja = folgtCreator(w.creatorId);
-    folgenKnopf.textContent = ja ? "Du folgst" : "Folgen";
-    folgenKnopf.setAttribute("aria-pressed", String(ja));
-  };
-  folgenZeigen();
+  for (const b of merkenKnoepfe) {
+    b.addEventListener("click", () => {
+      const vorher = listenJetzt();
+      const nachher = { ...vorher, gemerkt: umschalten(vorher.gemerkt, w.id) };
+      aendernMitRueckgaengig(vorher, nachher, nachher.gemerkt.includes(w.id) ? "Gemerkt, in deiner Bibliothek" : "Nicht mehr gemerkt");
+    });
+  }
+
+  // F4: privat folgen, ohne Zahlen. Folgen hebt eine Ausblendung auf.
   folgenKnopf.addEventListener("click", () => {
-    listeUmschalten("gefolgt", w.creatorId);
-    folgenZeigen();
-    const rueckgaengig = () => { listeUmschalten("gefolgt", w.creatorId); folgenZeigen(); };
-    melden(
-      folgtCreator(w.creatorId)
-        ? `Du folgst ${w.creator}`
-        : `Du folgst ${w.creator} nicht mehr.`,
-      rueckgaengig,
-    );
+    const vorher = listenJetzt();
+    const nachher = folgenUmschalten(vorher, w.creatorId);
+    const folgt = nachher.gefolgt.includes(w.creatorId);
+    const warAusgeblendet = Object.hasOwn(vorher.ausgeblendet, w.creatorId);
+    aendernMitRueckgaengig(vorher, nachher,
+      !folgt ? `Du folgst ${w.creator} nicht mehr.`
+        : warAusgeblendet ? `Du folgst ${w.creator}. Die Ausblendung ist aufgehoben.`
+          : `Du folgst ${w.creator}`);
   });
+
+  // «Diesen Creator mir nicht mehr zeigen»: privat, ohne Zahlen, wirkt nur auf die eigene Ausgabe
+  for (const b of ausblendenKnoepfe) {
+    b.addEventListener("click", () => {
+      const vorher = listenJetzt();
+      if (istAusgeblendet(w.creatorId)) {
+        aendernMitRueckgaengig(vorher, { ...vorher, ausgeblendet: wiederZeigen(vorher.ausgeblendet, w.creatorId) },
+          `${w.creator} kann wieder in deiner Ausgabe erscheinen.`);
+        return;
+      }
+      const { gemerkteWerke, folgt } = rueckfrageZumAusblenden(vorher, w.creatorId, werke);
+      const ausfuehren = (gemerkteEntfernen: boolean) => {
+        const teile = [`${w.creator} erscheint nicht mehr in deiner Ausgabe`];
+        if (folgt) teile.push("du folgst nicht mehr");
+        if (gemerkteEntfernen && gemerkteWerke.length) teile.push("gemerkte Werke entfernt");
+        aendernMitRueckgaengig(vorher, ausblenden(vorher, w.creatorId, datum(), werke, gemerkteEntfernen), teile.join(", "));
+      };
+      if (gemerkteWerke.length === 0 && !folgt) ausfuehren(false);
+      else rueckfrageOeffnen(w.creator, gemerkteWerke.length, folgt, ausfuehren);
+    });
+  }
 
   // Teilen: Teilen-Menü des Geräts, sonst Link kopieren
   app.querySelector("#teilen")!.addEventListener("click", async () => {
@@ -536,6 +643,8 @@ function bibliothek() {
   const gefolgt = listeVon("gefolgt");
   const creatorName = new Map(werke.map((w) => [w.creatorId, w.creator]));
   const neu = neuVonGefolgten(werke, gefolgt, datum());
+  const ausgeblendetListe = Object.keys(ausgeblendetVon()).sort((a, b) =>
+    (creatorName.get(a) ?? a).localeCompare(creatorName.get(b) ?? b, "de"));
   const gemerkt = listeVon("gemerkt").filter((id) => werkNachId.has(id)).map((id) => werkNachId.get(id)!).reverse();
 
   const gefolgtListe = gefolgt.length
@@ -554,7 +663,7 @@ function bibliothek() {
       <div class="ausgabe-kopf">
         <p class="tag">Für ${esc(p.name)}</p>
         <h1>Bibliothek</h1>
-        <p>Nur für dich sichtbar. Was du merkst und wem du folgst, beeinflusst die Ausgabe nicht.</p>
+        <p>Nur für dich sichtbar. Was du merkst und wem du folgst, beeinflusst die Ausgabe nicht. Nur wen du ausblendest, fehlt in deiner Ausgabe.</p>
         ${gefolgtListe}
       </div>
       <h2>Neu von Creators, denen du folgst</h2>
@@ -563,6 +672,11 @@ function bibliothek() {
       ${gemerkt.length
         ? `<ol class="raster">${gemerkt.map((w) => kachel(w, { unter: kategorienText(w), entfernen: `${w.titel} aus Gemerkt entfernen` })).join("")}</ol>`
         : `<div class="leer"><p>Noch nichts gemerkt. Merken kannst du ein Werk auf seiner Seite.</p></div>`}
+      <h2>Ausgeblendet</h2>
+      ${ausgeblendetListe.length
+        ? `<p class="leise">Diese Creators erscheinen nicht mehr in deiner Ausgabe. Niemand erfährt davon, auch sie nicht.</p>
+      <ul class="chips">${ausgeblendetListe.map((c) => `<li class="chip gedaempft"><span class="initiale" aria-hidden="true">${esc((creatorName.get(c) ?? c)[0].toUpperCase())}</span>${esc(creatorName.get(c) ?? c)}<button type="button" data-wiederzeigen="${esc(c)}" aria-label="${esc(creatorName.get(c) ?? c)} wieder zeigen">${ikon("zu")}</button></li>`).join("")}</ul>`
+        : `<div class="leer"><p>Niemand ausgeblendet. Mit «Nicht mehr zeigen» auf der Seite eines Werks erscheint ein Creator nicht mehr in deiner Ausgabe.</p></div>`}
       <footer class="fuss">${prototypHinweis()}</footer>
     </main>
     ${tabs("bibliothek")}`;
@@ -577,6 +691,15 @@ function bibliothek() {
       listeUmschalten("gemerkt", id);
       zeichnen();
       melden("Aus Gemerkt entfernt", () => { listeUmschalten("gemerkt", id); zeichnen(); });
+    });
+  }
+  for (const b of app.querySelectorAll<HTMLButtonElement>("[data-wiederzeigen]")) {
+    b.addEventListener("click", () => {
+      const c = b.dataset.wiederzeigen!;
+      const vorher = listenJetzt();
+      listenSetzen({ ...vorher, ausgeblendet: wiederZeigen(vorher.ausgeblendet, c) });
+      zeichnen();
+      melden(`${creatorName.get(c) ?? c} kann wieder in deiner Ausgabe erscheinen.`, () => { listenSetzen(vorher); zeichnen(); });
     });
   }
   for (const b of app.querySelectorAll<HTMLButtonElement>("[data-entfolgen]")) {
@@ -597,6 +720,7 @@ function transparenz() {
   const nachZiehung = [...t.ausgabe.protokoll].sort((a, b) => a.ziehungNr - b.ziehungNr);
   const quoten = t.konfig.quoten;
   const prozent = (x: number) => `${Math.round(x * 100)} %`;
+  const anzahlAusgeblendet = Object.keys(ausgeblendetVon()).length;
   const filterText = [
     p.filter.sprachen?.length ? `Sprachen: ${p.filter.sprachen.map(spracheText).join(", ")}` : "alle Sprachen",
     p.filter.kategorien?.length
@@ -636,7 +760,7 @@ function transparenz() {
       <h2>Die Regeln</h2>
       <ol class="regeln">
         <li>Für jeden der ${t.konfig.ausgabeGroesse} Plätze wird ein Pool gezogen: Neu (jünger als ${t.konfig.neuTage} Tage) ${prozent(quoten.neu)}, Wenig gezeigt ${prozent(quoten.wenigGezeigt)}, Archiv (älter als ${t.konfig.archivTage} Tage) ${prozent(quoten.archiv)}, Zufall ${prozent(quoten.zufall)}.</li>
-        <li>Es zählen nur deine eigenen Filter: ${esc(filterText)}. Der Zufalls-Pool ignoriert die Kategorien, damit du auch Neues entdeckst.</li>
+        <li>Es zählen nur deine eigenen Filter: ${esc(filterText)}. Der Zufalls-Pool ignoriert die Kategorien, damit du auch Neues entdeckst. Creators, die du ausgeblendet hast, werden für dich nie gezogen, auch nicht im Zufalls-Pool. Das gilt nur für dich.${anzahlAusgeblendet ? ` Du hast ${anzahlAusgeblendet === 1 ? "einen Creator" : `${anzahlAusgeblendet} Creators`} ausgeblendet. Eine neue Ausblendung gilt für die Ziehung ab der nächsten Ausgabe; heute fehlen die Werke bereits in deinem Raster.` : ""}</li>
         <li>Dann wird ein <strong>Creator</strong> gezogen, nicht ein Werk. Jeder Creator ist ein Los, egal wie viel er veröffentlicht. Pro Ausgabe kommt jeder Creator höchstens einmal vor.</li>
         <li>Von diesem Creator wird ein Werk gezogen. Werke, die seltener gezeigt wurden, haben eine höhere Chance.</li>
         <li>Einen Teaser siehst du höchstens ${t.konfig.maxAnsichtenProTeaser}-mal. ${t.konfig.maxCreatorProPersonUndWoche === undefined ? "Eine Wochengrenze pro Creator ist ausgeschaltet." : `Von einem Creator siehst du höchstens ${t.konfig.maxCreatorProPersonUndWoche} Teaser in 7 Tagen.`}</li>
@@ -672,7 +796,7 @@ function transparenz() {
 function werkzeuge() {
   const p = person();
   const grenzen: (number | undefined)[] = [undefined, 2, 1];
-  const simulationen = grenzen.map((g) => wocheSimulieren(p, datum(), werke, { wochengrenze: g }));
+  const simulationen = grenzen.map((g) => wocheSimulieren(p, datum(), werke, { wochengrenze: g }, 7, ausgeblendetVon()));
   const creatorNamen = new Map(werke.map((w) => [w.creatorId, w.creator]));
   const werkeProCreator = new Map<string, number>();
   for (const w of werke) werkeProCreator.set(w.creatorId, (werkeProCreator.get(w.creatorId) ?? 0) + 1);

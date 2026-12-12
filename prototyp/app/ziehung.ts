@@ -10,6 +10,8 @@ import {
   verpflichtung,
 } from "../../engine/src/index.ts";
 import type { Ausgabe, AusgabeAnfrage, Konfiguration, PoolName } from "../../engine/src/index.ts";
+import { ausgeblendetFuerZiehung } from "./bibliothek.ts";
+import type { Ausgeblendet } from "./bibliothek.ts";
 import { alsBeitrag } from "./katalog.ts";
 import type { Werk } from "./katalog.ts";
 import type { Person } from "./personen.ts";
@@ -45,8 +47,15 @@ export function konfiguration(e: Einstellungen): Konfiguration {
 /**
  * Baut die Anfrage an die Engine. Als «gesehen» zählen die Ausgaben früherer Tage;
  * die Ausgabe des Tages selbst zählt erst ab dem nächsten Tag, damit sie den ganzen Tag gleich bleibt.
+ * Ausgeblendete Creators erhält die Engine ebenfalls erst ab der nächsten Ausgabe.
  */
-export function anfrageBauen(person: Person, datum: string, werke: readonly Werk[], verlauf: Verlauf): AusgabeAnfrage {
+export function anfrageBauen(
+  person: Person,
+  datum: string,
+  werke: readonly Werk[],
+  verlauf: Verlauf,
+  ausgeblendet: Ausgeblendet = {},
+): AusgabeAnfrage {
   const creatorVon = new Map(werke.map((w) => [w.id, w.creatorId]));
   const wochenbeginn = tagVerschieben(datum, -7);
   const gesehen: Record<string, number> = {};
@@ -59,7 +68,10 @@ export function anfrageBauen(person: Person, datum: string, werke: readonly Werk
       if (creator && tag >= wochenbeginn) creatorLetzte7Tage[creator] = (creatorLetzte7Tage[creator] ?? 0) + 1;
     }
   }
-  return { nutzerId: person.id, datum, tagesSeed: tagesSeed(datum), filter: person.filter, gesehen, creatorLetzte7Tage };
+  const ausgeblendeteCreators = ausgeblendetFuerZiehung(ausgeblendet, datum);
+  // Leere Liste: Feld nicht setzen, damit bestehende Ausgaben bitgleich bleiben.
+  const filter = ausgeblendeteCreators.length ? { ...person.filter, ausgeblendeteCreators } : person.filter;
+  return { nutzerId: person.id, datum, tagesSeed: tagesSeed(datum), filter, gesehen, creatorLetzte7Tage };
 }
 
 export interface Tagesausgabe {
@@ -78,10 +90,11 @@ export function tagesausgabe(
   werke: readonly Werk[],
   verlauf: Verlauf,
   einstellungen: Einstellungen,
+  ausgeblendet: Ausgeblendet = {},
 ): Tagesausgabe {
   const beitraege = werke.map(alsBeitrag);
   const konfig = konfiguration(einstellungen);
-  const anfrage = anfrageBauen(person, datum, werke, verlauf);
+  const anfrage = anfrageBauen(person, datum, werke, verlauf, ausgeblendet);
   const pools = poolsBilden(beitraege, new Date(`${datum}T00:00:00Z`), konfig);
   return {
     anfrage,
@@ -112,6 +125,7 @@ export function wocheSimulieren(
   werke: readonly Werk[],
   einstellungen: Einstellungen,
   tage = 7,
+  ausgeblendet: Ausgeblendet = {},
 ): { proCreator: Map<string, number>; teaserProTag: number[] } {
   const verlauf: Verlauf = {};
   const proCreator = new Map<string, number>();
@@ -119,7 +133,7 @@ export function wocheSimulieren(
   const creatorVon = new Map(werke.map((w) => [w.id, w.creatorId]));
   for (let i = 0; i < tage; i++) {
     const datum = tagVerschieben(startDatum, i);
-    const { ausgabe } = tagesausgabe(person, datum, werke, verlauf, einstellungen);
+    const { ausgabe } = tagesausgabe(person, datum, werke, verlauf, einstellungen, ausgeblendet);
     verlauf[datum] = ausgabe.beitragIds;
     teaserProTag.push(ausgabe.beitragIds.length);
     for (const id of ausgabe.beitragIds) {

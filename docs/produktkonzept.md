@@ -288,6 +288,8 @@ Das Gegenstück zum Merken und Folgen: Jedes Mitglied kann einen Creator mit «D
 - **Ohne Zahlen:** Niemand sieht, wie oft ein Creator ausgeblendet wurde, auch der Creator nicht. Die Zahl wird nicht einmal erhoben (Abschnitt 3).
 - **Sichtbar und umkehrbar:** Die ausgeblendeten Creators stehen in der Bibliothek, die Ausblendung lässt sich dort jederzeit aufheben.
 - **Nur Discover:** Channels, Suche und das Creator-Profil bleiben unverändert, weil dort Menschen oder die Person selbst bewusst auswählen.
+- **Ort:** Der Befehl steht überall dort, wo auch Merken steht.
+- **Folgen und Merken:** Folgen und Ausblenden schliessen sich aus: Wer einen Creator ausblendet, dem er folgt, folgt ihm danach nicht mehr; die App weist vorher darauf hin. Hat die Person Werke des Creators gemerkt, fragt die App, ob sie diese entfernen oder behalten und nur künftige Werke ausblenden will.
 
 Das Ausblenden ist kein Bewertungsknopf und keine Meldung. Wer einen Regelverstoss sieht, meldet ihn.
 
@@ -451,7 +453,7 @@ Social TV fühlt sich an wie ein Programmheft, nicht wie ein Feed: ein ruhiges R
 
 1. **Entdecken:** Discover öffnen → Teaser im Raster ansehen → Karte antippen → Watch.
 2. **Wiederfinden:** Watch → Merken oder In Sammlung → später in der Bibliothek.
-3. **Ausblenden:** «Diesen Creator mir nicht mehr zeigen» → der Creator verschwindet aus der eigenen Tagesausgabe → aufheben in der Bibliothek. Wo der Befehl sitzt (Teaser-Karte, Watch oder Creator-Profil), wird im Prototyp getestet.
+3. **Ausblenden:** «Diesen Creator mir nicht mehr zeigen» → der Creator verschwindet aus der eigenen Tagesausgabe → aufheben in der Bibliothek. Der Befehl steht dort, wo Merken steht; bei gemerkten Werken oder Folgen fragt die App nach.
 4. **Vertiefen:** Watch → Creator-Name → Profil mit Archiv; oder Watch → «Enthalten in» → Channel.
 5. **Kuratieren:** Watch → «Zu Channel hinzufügen» → eigenen Channel wählen.
 6. **Veröffentlichen:** Studio → Charta (nur beim ersten Werk) → Upload → KI-Werkstatt (optional) → Teaser-Schwerpunkte setzen → Kategorien → Einreichen → Prüfung (beim ersten Werk Erstprüfung) → Pool-Status im Dashboard.

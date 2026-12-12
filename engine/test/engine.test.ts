@@ -202,3 +202,56 @@ describe("Prüfbarkeit", () => {
     assert.equal(ausgabePruefen(anfrage(), b, ausgeliefert, verpflichtung("anderer-seed")).seedPasst, false);
   });
 });
+
+describe("Ausgeblendete Creators (persönlicher Filter)", () => {
+  const beitraege = Array.from({ length: 120 }, (_, i) =>
+    beitrag({
+      creatorId: `c${i % 12}`,
+      veroeffentlichtAm: tageZurueck(i % 60),
+      kategorien: [i % 2 === 0 ? "kurzfilm" : "handwerk"],
+    }),
+  );
+  const ausgeblendeteCreators = ["c0", "c1", "c2"];
+
+  it("zieht ausgeblendete Creators in keinem Pool, auch nicht im Zufalls-Pool", () => {
+    let zufallGenutzt = false;
+    for (let p = 0; p < 40; p++) {
+      const a = ausgabeErstellen(
+        anfrage({ nutzerId: `p${p}`, filter: { kategorien: ["kurzfilm"], ausgeblendeteCreators } }),
+        beitraege,
+      );
+      for (const z of a.protokoll) {
+        assert.ok(!ausgeblendeteCreators.includes(z.creatorId), `p${p}: ${z.creatorId} wurde gezogen`);
+        if (z.verwendeterPool === "zufall") zufallGenutzt = true;
+      }
+    }
+    assert.ok(zufallGenutzt, "der Test muss den Zufalls-Pool abdecken");
+  });
+
+  it("wirkt nur für die Person: ohne Liste erscheinen diese Creators bei anderen", () => {
+    let summe = 0;
+    for (let p = 0; p < 20; p++) {
+      const a = ausgabeErstellen(anfrage({ nutzerId: `p${p}`, filter: { kategorien: ["kurzfilm"] } }), beitraege);
+      summe += a.protokoll.filter((z) => ausgeblendeteCreators.includes(z.creatorId)).length;
+    }
+    assert.ok(summe > 0);
+  });
+
+  it("eine leere Liste ergibt dieselbe Ausgabe wie ohne Feld", () => {
+    const ohne = ausgabeErstellen(anfrage({ filter: { kategorien: ["kurzfilm"] } }), beitraege);
+    const leer = ausgabeErstellen(anfrage({ filter: { kategorien: ["kurzfilm"], ausgeblendeteCreators: [] } }), beitraege);
+    assert.deepEqual(leer, ohne);
+  });
+
+  it("sind alle Creators ausgeblendet, bleibt die Ausgabe leer statt aufzufüllen", () => {
+    const alle = Array.from({ length: 12 }, (_, i) => `c${i}`);
+    const a = ausgabeErstellen(anfrage({ filter: { ausgeblendeteCreators: alle } }), beitraege);
+    assert.deepEqual(a.beitragIds, []);
+  });
+
+  it("bleibt mit Liste nachrechenbar", () => {
+    const anf = anfrage({ filter: { ausgeblendeteCreators } });
+    const ausgeliefert = ausgabeErstellen(anf, beitraege);
+    assert.deepEqual(ausgabePruefen(anf, beitraege, ausgeliefert, verpflichtung(SEED)), { seedPasst: true, ausgabePasst: true });
+  });
+});

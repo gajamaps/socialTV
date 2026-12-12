@@ -400,6 +400,19 @@ dialog.blatt[open]::backdrop { animation: abdunkeln 280ms ease; }
 .blatt-link { display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
 .blatt-link:hover { color: var(--akzent); }
 
+/* ---------- Rückfrage beim Ausblenden ---------- */
+
+.rueckfrage p { margin: 0.75rem 0 0; }
+.rueckfrage .hinweis {
+  display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem 1rem;
+  border-radius: var(--r-kachel); background: var(--flaeche); font: var(--t-meta); letter-spacing: -0.01em;
+}
+.rueckfrage .hinweis .ikon { width: 20px; height: 20px; margin-top: 1px; color: var(--akzent); }
+.rueckfrage .knopfspalte { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 1.25rem; }
+.rueckfrage .knopfspalte .knopf { width: 100%; white-space: normal; text-align: center; padding-block: 0.6rem; }
+.ausblenden[aria-pressed="true"] { background: var(--flaeche); }
+.chip.gedaempft .initiale { background: var(--kachel); color: var(--leise); }
+
 /* ---------- Meldung mit Rückgängig ---------- */
 
 .meldung {

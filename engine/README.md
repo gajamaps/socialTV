@@ -19,7 +19,7 @@ Die Ausspielungszähler wirken nur **ausgleichend**: Weniger gezeigte Beiträge 
    - `zufall`: alle aktiven Beiträge
 2. **Für jeden der 24 Plätze:**
    1. Pool nach Quote ziehen: 40 % neu, 30 % wenig gezeigt, 20 % Archiv, 10 % Zufall.
-   2. Nutzerfilter anwenden (Sprache, Kategorien; der Zufalls-Pool ignoriert die Kategorien). Teaser, die die Person schon zweimal sah, fallen weg.
+   2. Nutzerfilter anwenden (Sprache, Kategorien; der Zufalls-Pool ignoriert die Kategorien). Creators, die die Person für sich ausgeblendet hat, fallen in allen Pools weg, auch im Zufalls-Pool. Teaser, die die Person schon zweimal sah, fallen weg.
    3. **Creator gleichverteilt ziehen.** Jeder Creator ist ein Los, egal wie viele Werke er hat. Pro Ausgabe erscheint jeder Creator nur einmal. Ist der gezogene Pool leer, wird auf andere Pools ausgewichen.
    4. **Werk dieses Creators ziehen**, gewichtet mit `1 / (1 + Ausspielungen)`.
 3. **Plätze mischen:** Die gezogenen Teaser werden zufällig auf das Raster verteilt.

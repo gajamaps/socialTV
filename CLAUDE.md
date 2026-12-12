@@ -35,7 +35,7 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 | F15 | Zugangslayer: Werke bleiben bei Vimeo oder PeerTube; YouTube im MVP nicht zugelassen |
 | F17 | Startbildschirm ist die faire Tagesausgabe; Channels haben einen eigenen Bereich |
 | F19 | Strengere Erstprüfung des ersten Werks jedes Creators: Charta vor dem ersten Upload, öffentliche Ja/Nein-Checkliste, begründete Rückmeldung; zweistufig mit 3 zufällig gezogenen Freiwilligen, bei Uneinigkeit oder Nein entscheidet die Moderation |
-| Ausblenden | «Diesen Creator mir nicht mehr zeigen»: privat, ohne Zahlen, wirkt nur auf die eigene Tagesausgabe; Gegenstück zum Merken |
+| Ausblenden | «Diesen Creator mir nicht mehr zeigen»: privat, ohne Zahlen, wirkt nur auf die eigene Tagesausgabe; Gegenstück zum Merken. Befehl neben Merken; schliesst Folgen aus; Rückfrage zu gemerkten Werken |
 | Hosting | Vimeo und PeerTube gleichwertig, Quellenwechsel mit einem Klick, eigene PeerTube-Instanz in der Schweiz als vorbereitetes Hosting |
 | Start | Garage-Modus: ohne Kapital, Start in der Deutschschweiz mit dokumentarischem Erzählen, Kurzfilm und Handwerk |
 
@@ -61,7 +61,8 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 
 ## Stand
 
-- Verteil-Engine mit Tests und Simulation, läuft in Node und im Browser.
+- Verteil-Engine mit Tests und Simulation, läuft in Node und im Browser. Ausgeblendete Creators sind ein persönlicher Filter in allen Pools.
+- Ausblenden («Nicht mehr zeigen») ist in Engine und Prototyp umgesetzt: neben Merken auf der Watch-Seite, mit Rückfrage, Aufheben in der Bibliothek, wirksam für die Ziehung ab der nächsten Ausgabe.
 - Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Ausgabe (Discover), Watch, Bibliothek mit privatem Folgen (F4) und Gemerktem, Beispielpersonen im Blatt, Transparenz, Interview-Werkzeuge (F7, F18). Gestaltungssystem mit Dunkelmodus, selbst gehosteter Schrift Geist mit fester Schriftskala, Phosphor-Symbolen, Tab-Leiste, Übergängen und installierbarer PWA. Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
 
 ## Nächste Schritte
@@ -69,6 +70,5 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 1. Interviews mit dem Prototyp; danach F7, F18 und F6 entscheiden.
 2. Prüfen, ob der Zufalls-Pool bei Kategoriefiltern als Ausweichpool dienen soll (er füllt Ausgaben mit fremden Kategorien auf, siehe `prototyp/README.md`).
 3. Teaser-Pipeline vervollständigen: Untertitel, Fingerabdruck, Flackerprüfung.
-4. Engine: ausgeblendete Creators als persönlicher Filter, mit Test. Die Engine erhält nur die Liste der jeweiligen Person, nie eine Summe.
-5. Quellen-Adapter Vimeo und PeerTube.
-6. Datenmodell und Web-App (Discover, Watch, Studio).
+4. Quellen-Adapter Vimeo und PeerTube.
+5. Datenmodell und Web-App (Discover, Watch, Studio).
