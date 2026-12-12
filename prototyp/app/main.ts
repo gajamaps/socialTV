@@ -503,7 +503,10 @@ function watch(id: string) {
   const hoch = w.format === "hoch";
   const poster = w.standbild ? `<img class="poster" src="${esc(w.standbild)}" alt="">` : "";
   const merkenKnopf = `<button type="button" class="knopf haupt merken">${ikonPaar("merken")}<span></span></button>`;
-  const ausblendenKnopf = `<button type="button" class="knopf ausblenden">${ikon("ausblenden")}<span></span></button>`;
+  // Ausblenden gilt dem Creator, nicht dem Werk: es steht beim Namen neben Folgen. Nach dem Video fehlt die
+  // Creator-Zeile, dort nennt der Knopf den Namen.
+  const ausblendenKnopf = (mitName: boolean) =>
+    `<button type="button" class="knopf ausblenden${mitName ? "" : " klein"}" data-mit-name="${mitName}">${ikon("ausblenden")}<span></span></button>`;
 
   app.innerHTML = `
     <div class="watch-leiste">
@@ -520,7 +523,7 @@ function watch(id: string) {
           <p class="still">Ende.</p>
           <div class="aktionen">
             ${merkenKnopf}
-            ${ausblendenKnopf}
+            ${ausblendenKnopf(true)}
           </div>
         </div>
       </div>
@@ -529,11 +532,13 @@ function watch(id: string) {
       <p class="meta">${[dauerText(w.dauer), kategorienText(w), spracheText(w.sprache)].filter(Boolean).map(esc).join(" · ")}</p>
       <div class="creator-zeile">
         <div class="creator-name"><span class="initiale" aria-hidden="true">${esc(w.creator[0]?.toUpperCase() ?? "")}</span><span>${esc(w.creator)}</span></div>
-        <button type="button" class="knopf klein folgen"></button>
+        <div class="creator-befehle">
+          <button type="button" class="knopf klein folgen"></button>
+          ${ausblendenKnopf(false)}
+        </div>
       </div>
       <div class="aktionen unten">
         ${merkenKnopf}
-        ${ausblendenKnopf}
       </div>
       ${w.platzhalter ? `<p class="lizenz">Platzhalter für den Prototyp. ${esc(w.quellenangabe ?? "")}${w.lizenz ? `, Lizenz ${esc(w.lizenz)}` : ""}.</p>` : ""}
     </main>
@@ -551,7 +556,10 @@ function watch(id: string) {
     }
     const aus = istAusgeblendet(w.creatorId);
     for (const b of ausblendenKnoepfe) {
-      b.querySelector("span")!.textContent = aus ? "Ausgeblendet" : "Nicht mehr zeigen";
+      const mitName = b.dataset.mitName === "true";
+      b.querySelector("span")!.textContent = mitName
+        ? `${w.creator} ${aus ? "ausgeblendet" : "ausblenden"}`
+        : aus ? "Ausgeblendet" : "Ausblenden";
       b.setAttribute("aria-pressed", String(aus));
       b.setAttribute("aria-label", aus ? `${w.creator} wieder in der Ausgabe zeigen` : `${w.creator} mir nicht mehr zeigen`);
     }
@@ -676,7 +684,7 @@ function bibliothek() {
       ${ausgeblendetListe.length
         ? `<p class="leise">Diese Creators erscheinen nicht mehr in deiner Ausgabe. Niemand erfährt davon, auch sie nicht.</p>
       <ul class="chips">${ausgeblendetListe.map((c) => `<li class="chip gedaempft"><span class="initiale" aria-hidden="true">${esc((creatorName.get(c) ?? c)[0].toUpperCase())}</span>${esc(creatorName.get(c) ?? c)}<button type="button" data-wiederzeigen="${esc(c)}" aria-label="${esc(creatorName.get(c) ?? c)} wieder zeigen">${ikon("zu")}</button></li>`).join("")}</ul>`
-        : `<div class="leer"><p>Niemand ausgeblendet. Mit «Nicht mehr zeigen» auf der Seite eines Werks erscheint ein Creator nicht mehr in deiner Ausgabe.</p></div>`}
+        : `<div class="leer"><p>Niemand ausgeblendet. Mit «Ausblenden» neben dem Namen auf der Seite eines Werks erscheint ein Creator nicht mehr in deiner Ausgabe.</p></div>`}
       <footer class="fuss">${prototypHinweis()}</footer>
     </main>
     ${tabs("bibliothek")}`;

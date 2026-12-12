@@ -9,7 +9,7 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 | Bereich | Adresse | Inhalt |
 | --- | --- | --- |
 | Ausgabe (Discover) | `#/` | Die Tagesausgabe: höchstens 24 Teaser im Raster, einheitliche Kachel 16:9 mit Ruhebild, sachliche Karte (Titel, Creator, Dauer, Kategorie), keine Zahlen, keine Badges. Bereits geöffnete Werke tragen ein dezentes «Angesehen». Am Ende: «Das war die heutige Ausgabe.» |
-| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, privatem «Folgen» des Creators, «Merken» und «Nicht mehr zeigen» (Ausblenden). Hochformat in begrenzter Höhe. Die Tab-Leiste bleibt sichtbar; der Pfeil oben und der Tab führen zurück in den Bereich, aus dem das Werk geöffnet wurde. Nach dem Video: nur «Ende.», «Merken» und «Nicht mehr zeigen», kein nächstes Video. |
+| Watch | `#/werk/<id>` | Das Werk im eingebetteten Player von Vimeo oder PeerTube, mit «Wiedergabe über …», Teilen, «Merken» und beim Creator-Namen privatem «Folgen» und «Ausblenden». Hochformat in begrenzter Höhe. Die Tab-Leiste bleibt sichtbar; der Pfeil oben und der Tab führen zurück in den Bereich, aus dem das Werk geöffnet wurde. Nach dem Video: nur «Ende.», «Merken» und «X ausblenden», kein nächstes Video. |
 | Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): die gefolgten Creators, ihre neuen Werke (letzte 30 Tage) und das Gemerkte, in denselben grossen Karten wie die Ausgabe, dazu die ausgeblendeten Creators zum Aufheben. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
 | Personen | Kreis oben rechts | Öffnet ein Blatt mit fünf Beispielpersonen, «Einen Tag weiter» und dem Weg zu allen Werkzeugen. Jede Person bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
@@ -43,7 +43,7 @@ Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verl
 
 ### Ausblenden
 
-«Nicht mehr zeigen» steht auf der Watch-Seite überall dort, wo «Merken» steht, unter dem Player und nach dem Video. Der Creator erscheint dann nicht mehr in der Ausgabe dieser Person. Das ist privat und wird nicht gezählt.
+«Ausblenden» steht auf der Watch-Seite beim Namen des Creators neben «Folgen», denn es gilt dem Creator, nicht dem Werk. Nach dem Video fehlt diese Zeile, dort heisst der Knopf «X ausblenden». Der Creator erscheint dann nicht mehr in der Ausgabe dieser Person. Das ist privat und wird nicht gezählt. (Früher hiess der Knopf «Nicht mehr zeigen» und stand neben «Merken»; das liess sich als «diesen Clip nicht mehr zeigen» missverstehen.)
 
 - **Rückfrage:** Hat die Person Werke des Creators gemerkt, fragt die App, ob sie diese behalten oder entfernen soll. Folgt sie ihm, weist die App darauf hin, dass das Folgen aufgehoben wird (Folgen und Ausblenden schliessen sich aus). Ohne Gemerktes und ohne Folgen wird sofort ausgeblendet, mit «Rückgängig».
 - **Umgekehrt:** Wer einem ausgeblendeten Creator folgt, hebt die Ausblendung auf.
