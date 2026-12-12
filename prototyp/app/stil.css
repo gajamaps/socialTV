@@ -404,6 +404,52 @@ dialog.blatt[open]::backdrop { animation: abdunkeln 280ms ease; }
 .blatt-link { display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
 .blatt-link:hover { color: var(--akzent); }
 
+/* ---------- Meine Sendezeit (Creator-Sicht) ---------- */
+
+.creatorwahl { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linie); }
+.creatorwahl a {
+  display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--linie); text-decoration: none; font-weight: 500;
+}
+.creatorwahl a:hover { color: var(--akzent); }
+.creatorwahl .name { flex: 1; min-width: 0; }
+.creatorwahl .ikon { color: var(--leise); }
+.sendezeit .creator-zeile { margin-top: 0; }
+.rechnet { color: var(--leise); }
+.zusammenfassung { font-size: 1.0625rem; margin: 0 0 1rem; }
+.regel { padding: 1rem 1.125rem; border-radius: var(--r-kachel); background: var(--flaeche); }
+.regel p { margin: 0; }
+.regel p + p { margin-top: 0.5rem; font: var(--t-meta); }
+
+.werke-sendezeit { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; }
+.werk-sendezeit { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 0.25rem 1rem; align-items: start; }
+.werk-sendezeit .kachel { grid-row: span 1; }
+.werk-text h3 { font: var(--t-kopfzeile); letter-spacing: -0.02em; margin: 0 0 0.2rem; text-wrap: balance; overflow-wrap: anywhere; }
+.werk-text .meta { margin: 0; font: var(--t-meta); color: var(--leise); }
+.kennzahlen { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--linie); }
+.kennzahlen .ueberzeile { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; }
+.kennzahlen > p { margin: 0 0 0.5rem; }
+.kennzahlen dl, dl.gesamt { margin: 0; display: grid; gap: 0.35rem; }
+.kennzahlen dl div, dl.gesamt div { display: flex; justify-content: space-between; gap: 1rem; }
+.kennzahlen dt, dl.gesamt dt { color: var(--leise); }
+.kennzahlen dd, dl.gesamt dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.marke-simuliert {
+  display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid var(--linie); border-radius: 999px;
+  font: var(--t-marke); letter-spacing: 0; color: var(--leise); text-transform: none;
+}
+h2 .marke-simuliert { vertical-align: middle; margin-left: 0.35rem; }
+dl.gesamt { padding: 1rem 1.125rem; border-radius: var(--r-kachel); background: var(--flaeche); }
+dl.gesamt + .leise { font: var(--t-meta); margin: 0.6rem 0 0; }
+.erklaerung { margin-top: 2.5rem; border-top: 1px solid var(--linie); border-bottom: 1px solid var(--linie); }
+.erklaerung summary { min-height: 52px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.erklaerung p { font: var(--t-meta); margin: 0 0 0.75rem; }
+.bloecke { grid-column: 1 / -1; }
+.kennzahlen dd, dl.gesamt dd { white-space: nowrap; }
+@media (min-width: 40rem) {
+  .werk-sendezeit { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
+  .bloecke { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
+}
+
 /* ---------- Rückfrage beim Ausblenden ---------- */
 
 .rueckfrage p { margin: 0.75rem 0 0; }
