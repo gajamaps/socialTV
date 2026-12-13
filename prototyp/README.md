@@ -13,6 +13,7 @@ Die Ausgabe berechnet die **echte Verteil-Engine** aus `engine/`, direkt im Brow
 | Bibliothek | `#/bibliothek` | Nur für die Person sichtbar (F4): die gefolgten Creators, ihre neuen Werke (letzte 30 Tage) und das Gemerkte, in denselben grossen Karten wie die Ausgabe, dazu die ausgeblendeten Creators zum Aufheben. Ohne Zahlen. Folgen und Merken beeinflussen die Ziehung nicht. |
 | Personen | Kreis oben rechts | Öffnet ein Blatt mit fünf Beispielpersonen, «Einen Tag weiter» und dem Weg zu allen Werkzeugen. Jede Person bekommt eine andere faire Ausgabe. |
 | Transparenz | `#/transparenz` | Die Regeln in Alltagssprache, der Fingerabdruck (Hash) des Tagesseeds, «Selbst nachrechnen» und das Protokoll jeder Ziehung: Pool, Ausweichen, Zahl der Creators, gezogener Creator. |
+| Meine Sendezeit | `#/sendezeit`, `#/sendezeit/<id>` | Creator-Sicht für Interviews mit Creators: Man wählt einen Creator aus dem Katalog und sieht, was die garantierte Sendezeit für ihn bedeutet. Getrennt nach «Verteilung» (Ergebnis der Engine) und «Nutzung, simuliert». Zugang über «Als Creator ansehen» im Personen-Blatt und über die Werkzeuge, nicht über die Tab-Leiste. |
 | Werkzeuge | `#/werkzeuge` | Nur für Interviews: Tag vorspulen, Verlauf löschen, Schalter für F7, Kachelformat und F18, Wochenvergleich der Wochengrenze. |
 
 ### Beispielpersonen
@@ -51,6 +52,17 @@ Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verl
 - **Aufheben:** in der Bibliothek unter «Ausgeblendet».
 - Gespeichert nur auf dem Gerät; «Verlauf löschen» behält die Ausblendungen.
 
+### Meine Sendezeit
+
+Zeigt Creators im Interview, was die garantierte Sendezeit (Konzept, Abschnitt 13) für sie bedeutet. Nur für den Creator selbst gedacht: keine Zahlen anderer Creators, kein Durchschnitt, keine Rangliste.
+
+- **Verteilung:** Ein simuliertes Publikum von 200 Mitgliedern (je 40 mit den Filtern einer Beispielperson) erhält 7 Tage lang ab dem angezeigten Tag seine Ausgabe von der echten Engine. Gezählt werden pro Werk die Ausspielungen der Teaser und ihre Herkunft nach Pool, dazu der Garantie-Stand (Resttage im Neu-Pool, Pools von heute) und die Ausgaben, in denen der Creator vorkommt (`app/sendezeit.ts`).
+- **Gleiches Los:** Statt eines Vergleichs steht ein Satz über die Regel: Plätze aller Ausgaben geteilt durch die Zahl der Creators. Dazu, warum der eigene Wert davon abweichen kann, und zwar nur aus Regelgründen (Filter der Mitglieder, Neu-Pool, höchstens zwei Ansichten pro Teaser, weitere Werke füllen freie Plätze).
+- **Nutzung, simuliert:** Wiedergaben, Sendezeit, geschauter Anteil, Gemerkt und privat Folgende sind erfunden, nach festen Raten für alle Werke (`app/statistik.ts`): 15 % der Ausspielungen werden geöffnet, geschaut werden 30 bis 90 % des Werks, 8 % der Wiedergaben werden gemerkt, 5 % der Mitglieder, die etwas geöffnet haben, folgen. Die Ansicht kennzeichnet jeden dieser Blöcke als «simuliert».
+- **Einbahnstrasse:** `statistik.ts` liest die Verteilung, aber weder `ziehung.ts` noch `sendezeit.ts` noch die Engine importieren `statistik.ts`. Ein Test prüft das.
+- **Nicht gezeigt:** wer oder wie viele den Creator ausgeblendet haben.
+- **Grenzen:** Die Ausspielungszähler im Katalog bleiben während der Simulation fest; im echten Betrieb würden sie mitzählen und über «Wenig gezeigt» zusätzlich ausgleichen. Beim kleinen Katalog sehen viele Mitglieder jeden Teaser innerhalb der Woche zweimal; die Zahlen stossen dann an diese Grenze. Die Wochengrenze aus den Werkzeugen (F18) gilt auch hier. Die Rechnung (etwa 0,5 Sekunden) wird pro Tag und Einstellung im Speicher behalten, nicht auf dem Gerät gespeichert.
+
 ### Bedienung und Gestaltung
 
 - **App-Gefühl:** Tab-Leiste unten auf dem Handy (Ausgabe, Bibliothek, Transparenz), Menü oben am Computer. Die Kachel geht beim Öffnen fliessend in den Player über (View Transitions), «Zurück» kehrt an dieselbe Stelle im Raster zurück. Rückmeldungen erscheinen kurz unten, mit «Rückgängig».
@@ -83,6 +95,8 @@ Gespeichert wird alles nur auf dem Gerät (localStorage): gewählte Person, Verl
 | `app/personen.ts` | Beispielpersonen |
 | `app/speicher.ts` | Speicher auf dem Gerät |
 | `app/symbole.ts` | Symbole (Phosphor, MIT) |
+| `app/sendezeit.ts` | «Meine Sendezeit»: simuliertes Publikum, Ausspielungen, Garantie-Stand, Regelwert |
+| `app/statistik.ts` | Simulierte Nutzung für «Meine Sendezeit»; wird von der Verteilung nie gelesen |
 | `app/bibliothek.ts` | Neu von gefolgten Creators, Folgen und Merken umschalten |
 | `sw.ts`, `manifest.webmanifest`, `icons/` | Installierbare App (PWA) |
 | `schrift/` | Selbst gehostete Schriften mit Lizenz |

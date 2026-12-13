@@ -63,6 +63,7 @@ Diese Datei ist das Gedächtnis des Projekts für alle, die am Code arbeiten, au
 
 - Verteil-Engine mit Tests und Simulation, läuft in Node und im Browser. Ausgeblendete Creators sind ein persönlicher Filter in allen Pools.
 - Ausblenden ist in Engine und Prototyp umgesetzt: auf der Watch-Seite beim Creator-Namen neben Folgen, nach dem Video als «X ausblenden», mit Rückfrage, Aufheben in der Bibliothek, wirksam für die Ziehung ab der nächsten Ausgabe.
+- Creator-Sicht «Meine Sendezeit» im Prototyp: Verteilung pro Werk aus der echten Engine mit simuliertem Publikum, Regelwert als Satz über das gleiche Los, simulierte Nutzung in eigenem Modul `statistik.ts`, das die Verteilung nie liest.
 - Prototyp «Tagesausgabe» in `prototyp/` für Interviews: Ausgabe (Discover), Watch, Bibliothek mit privatem Folgen (F4) und Gemerktem, Beispielpersonen im Blatt, Transparenz, Interview-Werkzeuge (F7, F18). Gestaltungssystem mit Dunkelmodus, selbst gehosteter Schrift Geist mit fester Schriftskala, Phosphor-Symbolen, Tab-Leiste, Übergängen und installierbarer PWA. Katalog mit 30 frei lizenzierten Platzhaltern, Teaser-Skript mit ffmpeg.
 
 ## Nächste Schritte

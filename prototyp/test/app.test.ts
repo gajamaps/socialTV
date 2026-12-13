@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -21,6 +21,15 @@ import type { PersoenlicheListen } from "../app/bibliothek.ts";
 import { einbettungsAdresse, endeBeobachten } from "../app/player.ts";
 import { anfrageBauen, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "../app/ziehung.ts";
 import type { Verlauf } from "../app/ziehung.ts";
+import {
+  aktiveCreators,
+  garantieStand,
+  plaetzeGesamt,
+  publikumBilden,
+  regelwert,
+  sendezeitSimulieren,
+} from "../app/sendezeit.ts";
+import { ANTEIL_MAX, ANTEIL_MIN, erwartung, nutzungSimulieren, sendezeitText } from "../app/statistik.ts";
 import { bauen } from "../werkzeuge/bauen.ts";
 import { formPruefen, titelPruefen } from "../werkzeuge/katalog-pruefen.ts";
 
@@ -398,6 +407,137 @@ describe("Tagesausgabe im Prototyp", () => {
     const naechste = tagesausgabe(ruth, morgen, werke, { [HEUTE]: heute.ausgabe.beitragIds }, {});
     assert.notDeepEqual(heute.ausgabe.beitragIds, naechste.ausgabe.beitragIds);
     assert.notEqual(heute.seedHash, naechste.seedHash);
+  });
+});
+
+describe("Meine Sendezeit", () => {
+  const werke = werkeAufbereiten(echterKatalog, HEUTE);
+  const ergebnis = sendezeitSimulieren(werke, HEUTE, {});
+
+  it("bildet ein Publikum von 200 Mitgliedern mit den Filtern der Beispielpersonen", () => {
+    const publikum = publikumBilden();
+    assert.equal(publikum.length, 200);
+    assert.equal(new Set(publikum.map((m) => m.id)).size, 200);
+    for (const p of PERSONEN) {
+      const gruppe = publikum.filter((m) => m.id.startsWith(`publikum-${p.id}-`));
+      assert.equal(gruppe.length, 40);
+      for (const m of gruppe) assert.deepEqual(m.filter, p.filter);
+    }
+    // Ausblendungen der Beispielpersonen fliessen nicht ein
+    assert.ok(publikum.every((m) => m.filter.ausgeblendeteCreators === undefined));
+  });
+
+  it("ist deterministisch", () => {
+    assert.deepEqual(sendezeitSimulieren(werke, HEUTE, {}), ergebnis);
+  });
+
+  it("Summen stimmen: alle Ausspielungen ergeben alle Plätze, die Herkunft summiert pro Werk", () => {
+    let teaser = 0;
+    for (const m of publikumBilden()) teaser += wocheSimulieren(m, HEUTE, werke, {}, 7).teaserProTag.reduce((a, b) => a + b, 0);
+    assert.equal(plaetzeGesamt(ergebnis), teaser);
+    for (const c of ergebnis.values()) {
+      assert.equal(c.ausgabenGesamt, 200 * 7);
+      assert.ok(c.ausgabenMitCreator <= c.ausgabenGesamt);
+      for (const w of c.werke) {
+        assert.equal(Object.values(w.proPool).reduce((a, b) => a + b, 0), w.ausspielungen);
+        assert.equal(Object.values(w.proMitglied).reduce((a, b) => a + b, 0), w.ausspielungen);
+      }
+    }
+  });
+
+  it("Garantie-Stand: neu mit Resttagen, später Archiv und Zufall", () => {
+    const mini = werkeAufbereiten(testkatalog([
+      werk({ titel: "Frisch", creator: "A", id: "frisch", datum: "vor 2 Tagen" }),
+      werk({ titel: "Alt", creator: "B", id: "alt", datum: "vor 40 Tagen" }),
+    ]), HEUTE);
+    const frisch = garantieStand(mini[0], mini, HEUTE, STANDARD_KONFIGURATION);
+    assert.equal(frisch.nochNeuTage, 5);
+    assert.ok(frisch.pools.includes("neu"));
+    const alt = garantieStand(mini[1], mini, HEUTE, STANDARD_KONFIGURATION);
+    assert.equal(alt.nochNeuTage, 0);
+    assert.deepEqual(alt.pools, ["archiv", "zufall"]);
+  });
+
+  it("verändert weder Katalog noch gespeicherten Zustand", () => {
+    const vorher = structuredClone(werke);
+    const zugriffe: string[] = [];
+    const speicherVorher = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() { zugriffe.push("localStorage"); return undefined; },
+    });
+    try {
+      sendezeitSimulieren(werke, HEUTE, {}, 2, publikumBilden(2));
+    } finally {
+      if (speicherVorher) Object.defineProperty(globalThis, "localStorage", speicherVorher);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+    assert.deepEqual(zugriffe, []);
+    assert.deepEqual(werke, vorher, "auch die Ausspielungszähler bleiben fest");
+  });
+
+  it("F3: ein Werk in einer Sprache, die nur über «alle Sprachen» erreichbar ist, kommt seltener vor als das gleiche Los", () => {
+    const mitItalienisch = [...werke, ...werkeAufbereiten(testkatalog([
+      werk({ titel: "Una storia", creator: "Italo Beispiel", id: "italo", sprache: "it", datum: "vor 40 Tagen" }),
+    ]), HEUTE)];
+    assert.ok(publikumBilden().every((m) => !m.filter.sprachen?.includes("it")));
+    const r = sendezeitSimulieren(mitItalienisch, HEUTE, {});
+    const italo = r.get("italo-beispiel")!;
+    assert.ok(italo.werke[0].ausspielungen > 0, "erreichbar über Mitglieder ohne Sprachfilter");
+    assert.ok(italo.werke[0].ausspielungen < regelwert(r, mitItalienisch, HEUTE));
+  });
+
+  it("Regelwert: Plätze aller Ausgaben geteilt durch die Zahl der Creators", () => {
+    const creators = aktiveCreators(werke, HEUTE).length;
+    assert.equal(creators, new Set(werke.map((w) => w.creatorId)).size);
+    assert.equal(regelwert(ergebnis, werke, HEUTE), plaetzeGesamt(ergebnis) / creators);
+  });
+
+  it("simulierte Nutzung: deterministisch und nie mehr als möglich", () => {
+    const a = nutzungSimulieren(ergebnis, werke, HEUTE);
+    assert.deepEqual(nutzungSimulieren(ergebnis, werke, HEUTE), a);
+    const dauer = new Map(werke.map((w) => [w.id, w.dauer ?? 0]));
+    const ausspielungen = new Map([...ergebnis.values()].flatMap((c) => c.werke.map((w) => [w.werkId, w.ausspielungen] as const)));
+    let wiedergaben = 0;
+    for (const c of a.values()) {
+      for (const w of c.werke) {
+        wiedergaben += w.wiedergaben;
+        assert.ok(w.wiedergaben <= ausspielungen.get(w.werkId)!);
+        assert.ok(w.sendezeitSekunden <= w.wiedergaben * dauer.get(w.werkId)! + 1);
+        assert.ok(w.gemerkt <= w.wiedergaben);
+        if (w.wiedergaben) assert.ok(w.geschauterAnteil >= ANTEIL_MIN && w.geschauterAnteil <= ANTEIL_MAX);
+      }
+      assert.ok(c.folgende <= ergebnis.get(c.creatorId)!.mitgliederErreicht);
+    }
+    assert.ok(wiedergaben > 0);
+    assert.equal(sendezeitText(15_600), "4 Std. 20 Min.");
+    assert.equal(sendezeitText(0), "0 Min.");
+  });
+
+  it("Einbahnstrasse: weder Ziehung noch Sendezeit noch Engine importieren statistik.ts", () => {
+    const engineOrdner = new URL("../../engine/src/", import.meta.url);
+    const dateien = [
+      new URL("../app/ziehung.ts", import.meta.url),
+      new URL("../app/sendezeit.ts", import.meta.url),
+      ...readdirSync(engineOrdner).filter((d) => d.endsWith(".ts")).map((d) => new URL(d, engineOrdner)),
+    ];
+    assert.ok(dateien.length > 5);
+    for (const datei of dateien) {
+      const text = readFileSync(datei, "utf8");
+      assert.doesNotMatch(text, /from\s+["'][^"']*statistik(\.ts)?["']|import\(\s*["'][^"']*statistik/, String(datei));
+    }
+  });
+
+  it("gleiche Raten für alle: die Simulation erfindet keine Qualitätsunterschiede", () => {
+    const [x, y] = werke.filter((w) => w.dauer).slice(0, 2);
+    assert.deepEqual(erwartung(100, x.dauer).geschauterAnteil, erwartung(100, y.dauer).geschauterAnteil);
+    assert.deepEqual(erwartung(100, 600), erwartung(100, 600));
+    // Titel, Kategorie, Sprache oder Creator eines Werks ändern seine simulierte Nutzung nicht.
+    const c = ergebnis.get(x.creatorId)!;
+    const anders = werke.map((w) => (w.id === x.id ? { ...w, titel: "Anders", kategorien: ["kunst"], sprache: "fi" } : w));
+    const n1 = nutzungSimulieren(new Map([[c.creatorId, c]]), werke, HEUTE).get(c.creatorId)!;
+    const n2 = nutzungSimulieren(new Map([[c.creatorId, c]]), anders, HEUTE).get(c.creatorId)!;
+    assert.deepEqual(n1, n2);
   });
 });
 

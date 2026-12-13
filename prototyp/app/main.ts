@@ -5,8 +5,11 @@
  *   #/bibliothek     Gemerktes und Neues von gefolgten Creators (F4), privat
  *   #/transparenz    Ziehungsprotokoll und Tagesseed
  *   #/werkzeuge      Interview-Werkzeuge (F7, F18, Kachelformat, Tag vorspulen)
+ *   #/sendezeit      Creator-Sicht «Meine Sendezeit»: Auswahl eines Creators aus dem Katalog
+ *   #/sendezeit/<id> «Meine Sendezeit» dieses Creators (Verteilung und simulierte Nutzung)
  * Personenwahl und Interview-Schalter liegen im Blatt hinter dem Kreis oben rechts.
  */
+import { POOL_NAMEN } from "../../engine/src/index.ts";
 import type { PoolName } from "../../engine/src/index.ts";
 import {
   ausblenden,
@@ -23,11 +26,15 @@ import type { Katalog, Werk } from "./katalog.ts";
 import { PERSONEN, personFinden } from "./personen.ts";
 import type { Person } from "./personen.ts";
 import { einbettungsAdresse, endeBeobachten, quellenName } from "./player.ts";
+import { aktiveCreators, garantieStand, regelwert, sendezeitSimulieren } from "./sendezeit.ts";
+import type { CreatorSendezeit } from "./sendezeit.ts";
 import { laden, speichern, zuruecksetzen } from "./speicher.ts";
+import { ANTEIL_MAX, ANTEIL_MIN, nutzungSimulieren, RATE_FOLGEN, RATE_MERKEN, RATE_OEFFNEN, sendezeitText } from "./statistik.ts";
+import type { CreatorNutzung } from "./statistik.ts";
 import { SYMBOLE } from "./symbole.ts";
 import type { SymbolDaten, SymbolName } from "./symbole.ts";
 import type { Zustand } from "./speicher.ts";
-import { nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "./ziehung.ts";
+import { konfiguration, nachrechnen, tagesausgabe, tagesSeed, tagVerschieben, wocheSimulieren } from "./ziehung.ts";
 import type { Tagesausgabe } from "./ziehung.ts";
 
 // ---------- Hilfen ----------
@@ -255,6 +262,7 @@ function blattOeffnen() {
         <span>Tag <span class="wert">· ${zustand.tagVersatz ? `${esc(datumKurz(datum()))}, vorgespult` : "heute"}</span></span>
         <button type="button" class="knopf klein" id="blatt-tag">Einen Tag weiter</button>
       </div>
+      <a class="blatt-zeile blatt-link" href="#/sendezeit"><span>Als Creator ansehen</span><span class="wert">Meine Sendezeit ${ikon("weiter")}</span></a>
       <a class="blatt-zeile blatt-link" href="#/werkzeuge"><span>Alle Werkzeuge</span><span class="wert">Teaser, Kachelformat, Wochengrenze ${ikon("weiter")}</span></a>
     </div>`;
   document.body.append(dialog);
@@ -262,7 +270,7 @@ function blattOeffnen() {
   dialog.addEventListener("close", () => dialog.remove());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) schliessen(); });
   dialog.querySelector("#blatt-zu")!.addEventListener("click", schliessen);
-  dialog.querySelector(".blatt-link")!.addEventListener("click", schliessen);
+  for (const link of dialog.querySelectorAll(".blatt-link")) link.addEventListener("click", schliessen);
   dialog.querySelector("#blatt-tag")!.addEventListener("click", () => {
     aendern({ tagVersatz: zustand.tagVersatz + 1 });
     schliessen();
@@ -799,6 +807,183 @@ function transparenz() {
   });
 }
 
+// ---------- Meine Sendezeit (Creator-Sicht) ----------
+
+interface SendezeitRechnung {
+  sendezeit: Map<string, CreatorSendezeit>;
+  nutzung: Map<string, CreatorNutzung>;
+  regel: number;
+  creators: number;
+}
+
+/** Ergebnis pro Tag und Wochengrenze, nur im Speicher (die Rechnung dauert auf dem Handy etwa eine Sekunde). */
+const sendezeitSpeicher = new Map<string, SendezeitRechnung>();
+const SENDEZEIT_TAGE = 7;
+const zahl = (n: number) => Math.round(n).toLocaleString("de-CH");
+const prozentText = (x: number) => `${Math.round(x * 100)} %`;
+
+function sendezeitSchluessel(): string {
+  return `${datum()}|${zustand.wochengrenze ?? "aus"}`;
+}
+
+function sendezeitRechnen(): SendezeitRechnung {
+  const schluessel = sendezeitSchluessel();
+  let r = sendezeitSpeicher.get(schluessel);
+  if (!r) {
+    const sendezeit = sendezeitSimulieren(werke, datum(), { wochengrenze: zustand.wochengrenze }, SENDEZEIT_TAGE);
+    r = {
+      sendezeit,
+      nutzung: nutzungSimulieren(sendezeit, werke, datum()),
+      regel: regelwert(sendezeit, werke, datum()),
+      creators: aktiveCreators(werke, datum()).length,
+    };
+    sendezeitSpeicher.set(schluessel, r);
+  }
+  return r;
+}
+
+/** «a», «a und b», «a, b und c» */
+function aufzaehlung(teile: string[]): string {
+  return teile.length < 2 ? teile.join("") : `${teile.slice(0, -1).join(", ")} und ${teile[teile.length - 1]}`;
+}
+
+function sendezeitKopf(inhalt: string): string {
+  return `
+    ${kopf("sendezeit")}
+    <main class="schmal sendezeit mit-tabs" id="inhalt">
+      <div class="ausgabe-kopf">
+        <p class="tag">Creator-Sicht im Prototyp</p>
+        <h1>Meine Sendezeit</h1>
+        <p>Nur für dich sichtbar. Diese Zahlen sieht niemand sonst und sie beeinflussen die Ziehung nicht.</p>
+      </div>
+      ${inhalt}
+      <footer class="fuss">${prototypHinweis()}</footer>
+    </main>
+    ${tabs("sendezeit")}`;
+}
+
+function sendezeitAuswahl() {
+  const creators = [...new Map(werke.map((w) => [w.creatorId, w.creator])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1], "de"));
+  app.innerHTML = sendezeitKopf(`
+    <h2>Als wer ansehen?</h2>
+    <p class="leise">Wähle einen Creator aus dem Katalog. Die Liste ist alphabetisch, nicht nach Zahlen geordnet.</p>
+    <ul class="creatorwahl">
+      ${creators.map(([id, name]) => `
+        <li><a href="#/sendezeit/${encodeURIComponent(id)}">
+          <span class="initiale" aria-hidden="true">${esc(name[0].toUpperCase())}</span>
+          <span class="name">${esc(name)}</span>${ikon("weiter")}
+        </a></li>`).join("")}
+    </ul>`);
+  verbinden();
+}
+
+function sendezeitAnsicht(creatorId: string) {
+  const eigeneWerke = werke.filter((w) => w.creatorId === creatorId);
+  if (!eigeneWerke.length) return sendezeitAuswahl();
+  const name = eigeneWerke[0].creator;
+  const kopfZeile = `
+    <div class="creator-zeile">
+      <div class="creator-name"><span class="initiale" aria-hidden="true">${esc(name[0].toUpperCase())}</span><span>${esc(name)}</span></div>
+      <a class="knopf klein" href="#/sendezeit">Wechseln</a>
+    </div>`;
+
+  // Die Rechnung dauert spürbar: erst einen Hinweis zeichnen, dann rechnen.
+  if (!sendezeitSpeicher.has(sendezeitSchluessel())) {
+    app.innerHTML = sendezeitKopf(`${kopfZeile}<p class="rechnet" role="status">Rechne die nächsten ${SENDEZEIT_TAGE} Tage durch …</p>`);
+    verbinden();
+    const pfad = pfadJetzt();
+    const zeitgeber = setTimeout(() => {
+      sendezeitRechnen();
+      if (pfadJetzt() === pfad) sendezeitAnsicht(creatorId);
+    }, 30);
+    aufraeumen.push(() => clearTimeout(zeitgeber));
+    return;
+  }
+
+  const r = sendezeitRechnen();
+  const s = r.sendezeit.get(creatorId)!;
+  const n = r.nutzung.get(creatorId)!;
+  const konfig = konfiguration({ wochengrenze: zustand.wochengrenze });
+  const plaetze = s.werke.reduce((a, w) => a + w.ausspielungen, 0);
+  const sendezeitGesamt = n.werke.reduce((a, w) => a + w.sendezeitSekunden, 0);
+  const nutzungVon = new Map(n.werke.map((w) => [w.werkId, w]));
+  const stand = new Map(s.werke.map((w) => [w.werkId, w]));
+  // Nach Datum, neueste zuerst; nie nach Ausspielungen oder Sendezeit.
+  const reihenfolge = [...eigeneWerke].sort((a, b) => b.datum.localeCompare(a.datum));
+  const simuliert = `<span class="marke-simuliert">simuliert</span>`;
+
+  const karten = reihenfolge.map((w) => {
+    const g = garantieStand(w, werke, datum(), konfig);
+    const v = stand.get(w.id)!;
+    const u = nutzungVon.get(w.id)!;
+    const poolListe = `${g.pools.length === 1 ? "im Pool" : "in den Pools"} ${aufzaehlung(g.pools.map((p) => POOL_TEXT[p]))}`;
+    const garantie = g.nochNeuTage
+      ? `Noch ${g.nochNeuTage} ${g.nochNeuTage === 1 ? "Tag" : "Tage"} im Neu-Pool. Heute ${poolListe}.`
+      : g.pools.length ? `Heute ${poolListe}.` : "Noch nicht veröffentlicht.";
+    const herkunft = POOL_NAMEN.filter((p) => v.proPool[p]).map((p) => `${zahl(v.proPool[p])} aus ${POOL_TEXT[p]}`);
+    return `
+      <li class="werk-sendezeit">
+        <a class="kachel klein" href="#/werk/${encodeURIComponent(w.id)}" aria-label="${esc(w.titel)} ansehen">
+          ${w.standbild ? `<img class="ruhebild" src="${esc(w.standbild)}" alt="" loading="lazy" decoding="async">` : ""}
+          ${w.dauer ? `<span class="marke-dauer">${esc(dauerText(w.dauer))}</span>` : ""}
+        </a>
+        <div class="werk-text">
+          <h3>${esc(w.titel)}</h3>
+          <p class="meta">${[dauerText(w.dauer), `veröffentlicht ${vorTagen(w.datum, datum())}`].filter(Boolean).map(esc).join(" · ")}</p>
+        </div>
+        <div class="bloecke">
+        <section class="kennzahlen" aria-label="Verteilung">
+          <h4 class="ueberzeile">Verteilung</h4>
+          <p>${esc(garantie)}</p>
+          <dl>
+            <div><dt>Teaser ausgespielt</dt><dd>${zahl(v.ausspielungen)}</dd></div>
+            <div><dt>Herkunft</dt><dd>${herkunft.length ? esc(herkunft.join(", ")) : "in diesen Tagen nicht gezogen"}</dd></div>
+          </dl>
+        </section>
+        <section class="kennzahlen simuliert" aria-label="Nutzung, simuliert, nicht gemessen">
+          <h4 class="ueberzeile">Nutzung ${simuliert}</h4>
+          <dl>
+            <div><dt>Wiedergaben</dt><dd>${zahl(u.wiedergaben)}</dd></div>
+            <div><dt>Sendezeit</dt><dd>${esc(sendezeitText(u.sendezeitSekunden))}</dd></div>
+            <div><dt>Geschauter Anteil</dt><dd>${u.wiedergaben ? prozentText(u.geschauterAnteil) : "–"}</dd></div>
+            <div><dt>Gemerkt</dt><dd>${zahl(u.gemerkt)}</dd></div>
+          </dl>
+        </section>
+        </div>
+      </li>`;
+  });
+
+  const grenze = zustand.wochengrenze === undefined ? "" : ` Die Wochengrenze aus den Werkzeugen ist eingeschaltet: höchstens ${zustand.wochengrenze} Teaser pro Creator, Person und 7 Tage.`;
+
+  app.innerHTML = sendezeitKopf(`
+    ${kopfZeile}
+    <p class="zusammenfassung">In den nächsten ${SENDEZEIT_TAGE} Tagen kämst du bei einem Publikum von ${zahl(s.publikum)} Mitgliedern in <strong>${zahl(s.ausgabenMitCreator)} von ${zahl(s.ausgabenGesamt)} Ausgaben</strong> vor, mit ${zahl(plaetze)} ${plaetze === 1 ? "Platz" : "Plätzen"} für deine Teaser.</p>
+    <div class="regel">
+      <p><strong>Gleiches Los für alle:</strong> Bei ${zahl(r.creators)} Creators entfallen auf jeden rund ${zahl(r.regel)} Plätze.</p>
+      <p class="leise">Warum deine Zahl davon abweichen kann, hat nur Gründe aus den Regeln: Mitglieder wählen Sprachen und Kategorien selbst, und nur wer zu ihren Filtern passt, kommt in ihre Ausgabe. Neue Werke liegen ${konfig.neuTage} Tage im Neu-Pool. Jeder Teaser erscheint einer Person höchstens ${konfig.maxAnsichtenProTeaser}-mal. Gezogen wird zuerst ein Creator, dann eines seiner Werke; hat eine Person die Werke der anderen schon gesehen, füllen Creators mit weiteren Werken die freien Plätze.${esc(grenze)}</p>
+    </div>
+
+    <h2>Deine Werke</h2>
+    <ol class="werke-sendezeit">${karten.join("")}</ol>
+
+    <h2>Gesamt ${simuliert}</h2>
+    <dl class="gesamt">
+      <div><dt>Sendezeit aller Werke</dt><dd>${esc(sendezeitText(sendezeitGesamt))}</dd></div>
+      <div><dt>Mitglieder, die dir privat folgen</dt><dd>${zahl(n.folgende)}</dd></div>
+    </dl>
+    <p class="leise">Simuliert, nicht gemessen. Der Prototyp zählt keine echten Wiedergaben; die Werke sind Platzhalter anderer Creators.</p>
+
+    <details class="erklaerung">
+      <summary>Wie entstehen diese Zahlen?</summary>
+      <p><strong>Verteilung:</strong> Ein simuliertes Publikum von ${zahl(s.publikum)} Mitgliedern, je ${zahl(s.publikum / PERSONEN.length)} mit den Filtern jeder Beispielperson, erhält ${SENDEZEIT_TAGE} Tage lang ab ${esc(datumKurz(datum()))} seine Tagesausgabe von der echten Verteil-Engine, mit dem Tagesseed des jeweiligen Tages. Was ein Mitglied gesehen hat, zählt wie in der App ab dem nächsten Tag. Gezählt wird, wie oft deine Teaser in diesen Ausgaben stehen und aus welchem Pool sie gezogen wurden.</p>
+      <p><strong>Grenze:</strong> Die Ausspielungszähler im Katalog bleiben während der simulierten Tage fest. Im echten Betrieb zählen sie mit und gleichen über den Pool «Wenig gezeigt» zusätzlich aus.</p>
+      <p><strong>Nutzung:</strong> erfunden nach festen Raten, für alle Werke gleich. ${prozentText(RATE_OEFFNEN)} der Ausspielungen werden geöffnet. Geschaut wird ein Anteil zwischen ${prozentText(ANTEIL_MIN)} und ${prozentText(ANTEIL_MAX)} des Werks, gleichmässig verteilt; daraus und aus der Dauer folgt die Sendezeit. ${prozentText(RATE_MERKEN)} der Wiedergaben führen zu «Gemerkt». ${prozentText(RATE_FOLGEN)} der Mitglieder, die ein Werk von dir geöffnet haben, folgen dir privat. Unterschiede zwischen deinen Werken entstehen nur aus Ausspielungen und Dauer.</p>
+      <p><strong>Nutzungszahlen beeinflussen die Ziehung nie.</strong> Wer dich ausgeblendet hat, wird nicht gezählt und nicht angezeigt.</p>
+    </details>`);
+  verbinden();
+}
+
 // ---------- Werkzeuge für Interviews ----------
 
 function werkzeuge() {
@@ -834,6 +1019,9 @@ function werkzeuge() {
         <button type="button" class="knopf" id="verlauf-weg">Verlauf aller Personen löschen</button>
       </p>
       <p class="leise">Jede Ausgabe zählt ab dem nächsten Tag als gesehen. So lässt sich zeigen, wie sich die Ausgabe von Tag zu Tag verändert und wie sie bei einem kleinen Katalog kürzer wird, statt sich zu wiederholen.</p>
+
+      <h2>Creator-Sicht</h2>
+      <p>Wie sieht die garantierte Sendezeit für einen Creator aus? <a href="#/sendezeit">Meine Sendezeit</a> zeigt es für einen Creator aus dem Katalog, mit simuliertem Publikum und simulierter Nutzung. Die Wochengrenze unten gilt auch dort.</p>
 
       <h2>F7: Teaser im Raster</h2>
       <label class="feld">Teaser abspielen
@@ -918,8 +1106,9 @@ function zeichnen() {
   else if (bereich === "transparenz") transparenz();
   else if (bereich === "bibliothek") bibliothek();
   else if (bereich === "werkzeuge") werkzeuge();
+  else if (bereich === "sendezeit") rest ? sendezeitAnsicht(rest) : sendezeitAuswahl();
   else discover();
-  const titel: Record<string, string> = { bibliothek: "Bibliothek", transparenz: "Transparenz", werkzeuge: "Werkzeuge" };
+  const titel: Record<string, string> = { bibliothek: "Bibliothek", transparenz: "Transparenz", werkzeuge: "Werkzeuge", sendezeit: "Meine Sendezeit" };
   document.title = bereich === "werk" && werkNachId.get(rest)
     ? `${werkNachId.get(rest)!.titel} · Social TV`
     : `${titel[bereich] ?? "Tagesausgabe"} · Social TV`;
